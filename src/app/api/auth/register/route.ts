@@ -41,7 +41,11 @@ export async function POST(request: NextRequest) {
     });
 
     if (error) {
-      return errorResponse("REGISTRATION_FAILED", "We could not create this account.", 400);
+      const providerMessage =
+        process.env.NODE_ENV === "development" && error.message
+          ? error.message
+          : "We could not create this account.";
+      return errorResponse("REGISTRATION_FAILED", providerMessage, 400);
     }
 
     if (data.user) {
