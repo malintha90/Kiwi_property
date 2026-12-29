@@ -94,10 +94,15 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    return Response.json({
-      ok: true,
-      message: "Account created. Check your email to verify your address.",
-    });
+    await supabase.auth.signOut();
+
+    return Response.json(
+      {
+        ok: true,
+        message: "Account created. Check your email to verify your address.",
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     if (error instanceof ZodError) return validationError(error);
     console.error("Registration failed:", error);

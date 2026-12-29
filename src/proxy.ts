@@ -33,6 +33,9 @@ export async function proxy(request: NextRequest) {
   }
 
   const isPublic = publicRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  if (isPublic) {
+    response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+  }
 
   if (!user && !isPublic && pathname !== "/") {
     const loginUrl = new URL("/login", request.url);
@@ -40,8 +43,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && (pathname === "/login" || pathname === "/register")) {
+  if (user && pathname === "/login") {
     return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  if (user && pathname === "/register") {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
   return response;
