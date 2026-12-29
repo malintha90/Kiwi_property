@@ -42,9 +42,11 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       const providerMessage =
-        process.env.NODE_ENV === "development" && error.message
-          ? error.message
-          : "We could not create this account.";
+        error.message.toLowerCase().includes("already registered")
+          ? "An account with this email already exists. Sign in instead."
+          : process.env.NODE_ENV === "development" && error.message
+            ? error.message
+            : "We could not create this account.";
       return errorResponse("REGISTRATION_FAILED", providerMessage, 400);
     }
 
@@ -95,6 +97,10 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     if (error instanceof ZodError) return validationError(error);
+    console.error("Registration failed:", error);
+    if (process.env.NODE_ENV === "development" && error instanceof Error) {
+      return errorResponse("AUTH_CONFIG_ERROR", error.message, 503);
+    }
     return errorResponse("AUTH_CONFIG_ERROR", "Registration is unavailable.", 503);
   }
 }
