@@ -2,6 +2,9 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Div } from "@/components/ui/div";
+import { getCurrentRole } from "@/server/auth/current-role";
+
+export const instant = false;
 
 const metrics = [
   ["12", "Total Properties", "bg-[#edf2ff]", "⌂", "text-[#4f46e5]"],
@@ -12,7 +15,38 @@ const metrics = [
   ["$1,550", "Outstanding", "bg-[#fff2f2]", "!", "text-[#ef4444]"],
 ];
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const role = await getCurrentRole();
+  const isTenant = role === "TENANT";
+  const isContractor = role === "CONTRACTOR";
+
+  if (isTenant) {
+    return (
+      <div className="p-4 lg:p-8">
+        <h1 className="text-2xl font-bold text-slate-900">My Dashboard</h1>
+        <p className="mt-1 text-sm text-slate-500">Your tenancy and maintenance overview</p>
+        <section className="mt-6 grid gap-4 md:grid-cols-2">
+          <Card className="p-5"><h2 className="font-bold">My Tenancy</h2><p className="mt-2 text-sm text-slate-500">View your agreement and tenancy details.</p></Card>
+          <Card className="p-5"><h2 className="font-bold">Maintenance Requests</h2><p className="mt-2 text-sm text-slate-500">Report and track issues with your property.</p></Card>
+        </section>
+      </div>
+    );
+  }
+
+  if (isContractor) {
+    return (
+      <div className="p-4 lg:p-8">
+        <h1 className="text-2xl font-bold text-slate-900">Contractor Dashboard</h1>
+        <p className="mt-1 text-sm text-slate-500">Your assigned work and invoicing overview</p>
+        <section className="mt-6 grid gap-4 md:grid-cols-3">
+          <Card className="p-5"><h2 className="font-bold">3</h2><p className="mt-1 text-sm text-slate-500">Open invitations</p></Card>
+          <Card className="p-5"><h2 className="font-bold">2</h2><p className="mt-1 text-sm text-slate-500">Active jobs</p></Card>
+          <Card className="p-5"><h2 className="font-bold">1</h2><p className="mt-1 text-sm text-slate-500">Invoice awaiting review</p></Card>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 lg:p-8">
       <div className="mb-6 flex items-center justify-between">

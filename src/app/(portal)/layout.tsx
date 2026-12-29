@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/layout/sign-out-button";
+import { getCurrentRole } from "@/server/auth/current-role";
 
-const nav = [
+const landlordNav = [
   ["Dashboard", "/dashboard", "⌂"],
   ["Properties", "/properties", "⌂"],
   ["Tenants", "/tenants", "♙"],
@@ -14,7 +15,29 @@ const nav = [
   ["Reports", "/reports", "▥"],
 ];
 
-export default function PortalLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+const tenantNav = [
+  ["Dashboard", "/dashboard", "⌂"],
+  ["My Tenancy", "/tenancies", "▤"],
+  ["Maintenance", "/maintenance", "⌁"],
+  ["Documents", "/documents", "▱"],
+];
+
+const contractorNav = [
+  ["Dashboard", "/dashboard", "⌂"],
+  ["Invitations", "/contractors", "♙"],
+  ["Maintenance Jobs", "/maintenance", "⌁"],
+  ["Invoices", "/rent", "$"],
+];
+
+export default async function PortalLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const role = await getCurrentRole();
+
+  const nav =
+    role === "TENANT"
+      ? tenantNav
+      : role === "CONTRACTOR"
+        ? contractorNav
+        : landlordNav;
   return (
     <div className="min-h-screen bg-[#f4f6fb]">
       <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[210px] flex-col bg-[#171e44] text-white lg:flex">

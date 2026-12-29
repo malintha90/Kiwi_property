@@ -8,6 +8,10 @@ import { Card } from "@/components/ui/card";
 
 export default function LoginPage() {
   const [error, setError] = useState("");
+  const [registered] = useState(() =>
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("registered") === "1",
+  );
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
@@ -71,6 +75,7 @@ export default function LoginPage() {
             <h2 className="text-2xl font-bold text-slate-950">Welcome back</h2>
             <p className="mt-1 text-sm text-slate-500">Sign in to your KiwiProperty account</p>
             <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+              {registered && <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">Account created successfully. Sign in to continue.</p>}
               {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
               <label className="block text-sm font-semibold text-slate-700">
                 Email

@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
       password: input.password,
       options: {
         emailRedirectTo: `${appUrl}/auth/callback?next=/dashboard`,
-        data: { displayName: input.displayName },
+        data: { displayName: input.displayName, accountType: input.accountType },
       },
     });
 
@@ -71,7 +71,11 @@ export async function POST(request: NextRequest) {
         });
 
         await tx.organisationMember.create({
-          data: { organisationId: organisation.id, userId: user.id, role: "OWNER" },
+          data: {
+            organisationId: organisation.id,
+            userId: user.id,
+            role: input.accountType,
+          },
         });
 
         await tx.auditLog.create({

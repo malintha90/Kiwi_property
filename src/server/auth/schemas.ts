@@ -8,6 +8,7 @@ export const loginSchema = z.object({
 export const registerSchema = loginSchema.extend({
   organisationName: z.string().trim().min(2, "Organisation name is required").max(100),
   displayName: z.string().trim().min(2, "Your name is required").max(100),
+  accountType: z.enum(["LANDLORD", "PROPERTY_MANAGER", "TENANT", "CONTRACTOR"]),
 });
 
 export const forgotPasswordSchema = z.object({

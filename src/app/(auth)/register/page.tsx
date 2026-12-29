@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -10,6 +11,7 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const router = useRouter();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -27,6 +29,7 @@ export default function RegisterPage() {
         displayName: form.get("displayName"),
         email: form.get("email"),
         password: form.get("password"),
+        accountType: form.get("accountType"),
       }),
     }).catch(() => null);
 
@@ -45,6 +48,7 @@ export default function RegisterPage() {
       return;
     }
     setSuccess(payload?.message ?? "Account created.");
+    router.replace("/login?registered=1");
   }
 
   return (
@@ -61,6 +65,16 @@ export default function RegisterPage() {
           <div className="space-y-4">
             <label className="block text-sm font-semibold">Full name<input required name="displayName" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" />{fieldErrors.displayName && <span className="mt-1 block text-xs font-normal text-red-600">{fieldErrors.displayName}</span>}</label>
             <label className="block text-sm font-semibold">Organisation name<input required name="organisation" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" />{fieldErrors.organisationName && <span className="mt-1 block text-xs font-normal text-red-600">{fieldErrors.organisationName}</span>}</label>
+            <label className="block text-sm font-semibold">Account type
+              <select required name="accountType" defaultValue="" className="mt-2 h-12 w-full rounded-lg border border-slate-200 bg-white px-3">
+                <option value="" disabled>Select account type</option>
+                <option value="LANDLORD">Landlord</option>
+                <option value="PROPERTY_MANAGER">Property manager</option>
+                <option value="TENANT">Tenant</option>
+                <option value="CONTRACTOR">Maintenance / contractor company</option>
+              </select>
+              {fieldErrors.accountType && <span className="mt-1 block text-xs font-normal text-red-600">{fieldErrors.accountType}</span>}
+            </label>
             <label className="block text-sm font-semibold">Email<input required type="email" name="email" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" />{fieldErrors.email && <span className="mt-1 block text-xs font-normal text-red-600">{fieldErrors.email}</span>}</label>
             <label className="block text-sm font-semibold">Password<input required type="password" name="password" minLength={8} maxLength={72} autoComplete="new-password" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /><span className="mt-1 block text-xs font-normal text-slate-500">Use at least 8 characters.</span>{fieldErrors.password && <span className="mt-1 block text-xs font-normal text-red-600">{fieldErrors.password}</span>}</label>
             <Button type="submit" className="w-full" disabled={loading}>{loading ? "Creating account..." : "Create account"}</Button>
