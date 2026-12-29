@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Div } from "@/components/ui/div";
 
 const metrics = [
   ["12", "Total Properties", "bg-[#edf2ff]", "⌂", "text-[#4f46e5]"],
@@ -17,24 +20,24 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">Overview of your property portfolio</p>
         </div>
-        <button className="flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm shadow-sm">
+        <Button variant="secondary" size="sm">
           <span className="mr-2">▦</span> This Month
-        </button>
+        </Button>
       </div>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Portfolio summary">
         {metrics.map(([value, label, color, icon, iconColor]) => (
-          <article key={label + value} className="rounded-xl border border-slate-100 bg-white p-4 shadow-[0_3px_12px_rgba(36,48,82,.06)]">
-            <div className="flex items-center justify-between">
-              <div><p className="text-xl font-bold text-slate-800">{value}</p><p className="mt-1 text-[11px] text-slate-500">{label}</p></div>
-              <div className={`grid size-8 place-items-center rounded-lg ${color} ${iconColor} font-bold`}>{icon}</div>
-            </div>
-          </article>
+          <Card key={label + value} className="p-4">
+            <Div className="flex items-center justify-between">
+              <Div><p className="text-xl font-bold text-slate-800">{value}</p><p className="mt-1 text-[11px] text-slate-500">{label}</p></Div>
+              <Div className={`grid size-8 place-items-center rounded-lg ${color} ${iconColor} font-bold`}>{icon}</Div>
+            </Div>
+          </Card>
         ))}
       </section>
 
       <section className="mt-5 grid gap-4 xl:grid-cols-[1fr_1fr_1fr]">
-        <article className="rounded-xl border border-slate-100 bg-white p-5 shadow-[0_3px_12px_rgba(36,48,82,.06)] xl:col-span-1">
+        <Card className="p-5 xl:col-span-1">
           <h2 className="font-bold text-slate-800">Rent Collection</h2>
           <div className="mt-4 flex items-end gap-2 border-b border-slate-100 pb-1" aria-label="Rent collection bar chart">
             {[34, 43, 50, 62, 54, 66, 64, 70, 62, 74, 82, 88].map((height, i) => (
@@ -44,9 +47,9 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
-        </article>
+        </Card>
 
-        <article className="rounded-xl border border-slate-100 bg-white p-5 shadow-[0_3px_12px_rgba(36,48,82,.06)]">
+        <Card className="p-5">
           <h2 className="font-bold text-slate-800">Tasks &amp; Alerts</h2>
           <div className="mt-4 space-y-2">
             {[
@@ -61,9 +64,9 @@ export default function DashboardPage() {
               </Link>
             ))}
           </div>
-        </article>
+        </Card>
 
-        <article className="rounded-xl border border-slate-100 bg-white p-5 shadow-[0_3px_12px_rgba(36,48,82,.06)]">
+        <Card className="p-5">
           <h2 className="font-bold text-slate-800">Property Status</h2>
           <div className="mt-5 flex items-center justify-center">
             <div className="relative grid size-36 place-items-center rounded-full bg-[conic-gradient(#6c63d8_0_91.7%,#f2a2a2_91.7%_100%)] before:absolute before:size-24 before:rounded-full before:bg-white">
@@ -71,7 +74,7 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="mt-4 flex justify-center gap-5 text-xs text-slate-500"><span><b className="mr-1 text-[#6c63d8]">●</b>Occupied (11) · 91.7%</span><span><b className="mr-1 text-[#f2a2a2]">●</b>Vacant (1)</span></div>
-        </article>
+        </Card>
       </section>
     </div>
   );

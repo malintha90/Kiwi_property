@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignOutButton } from "@/components/layout/sign-out-button";
 
 const nav = [
   ["Dashboard", "/dashboard", "⌂"],
@@ -35,6 +36,7 @@ export default function PortalLayout({ children }: Readonly<{ children: React.Re
         <Link href="/settings" className="mx-3 mb-5 flex h-11 items-center rounded-md px-3 text-sm text-slate-300 hover:bg-white/8">
           <span className="mr-3">⚙</span> Settings
         </Link>
+        <SignOutButton />
       </aside>
       <header className="fixed left-0 right-0 top-0 z-20 h-[72px] border-b border-slate-200 bg-white lg:left-[210px]">
         <div className="flex h-full items-center justify-between px-5 lg:px-8">

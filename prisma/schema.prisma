@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrganisationRole {
+  OWNER
+  ADMIN
+  PROPERTY_MANAGER
+  LANDLORD
+  TENANT
+  CONTRACTOR
+  PLATFORM_ADMIN
+}
+
+enum OrganisationStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum AuditOutcome {
+  SUCCESS
+  FAILURE
+}
+
+model User {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authId         String              @unique @map("auth_id") @db.Uuid
+  email          String              @unique
+  displayName    String?             @map("display_name")
+  status         OrganisationStatus  @default(ACTIVE)
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+  memberships    OrganisationMember[]
+  auditLogs      AuditLog[]          @relation("AuditActor")
+
+  @@map("users")
+}
+
+model Organisation {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  slug        String              @unique
+  status      OrganisationStatus  @default(ACTIVE)
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+  members     OrganisationMember[]
+  auditLogs   AuditLog[]
+
+  @@index([status])
+  @@map("organisations")
+}
+
+model OrganisationMember {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String           @map("organisation_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  role           OrganisationRole
+  active         Boolean          @default(true)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  organisation   Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, userId])
+  @@index([userId, active])
+  @@map("organisation_members")
+}
+
+model AuditLog {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String?      @map("organisation_id") @db.Uuid
+  actorId        String?      @map("actor_id") @db.Uuid
+  action         String
+  outcome        AuditOutcome
+  metadata       Json?
+  ipAddress      String?      @map("ip_address")
+  userAgent      String?      @map("user_agent")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organisation   Organisation? @relation(fields: [organisationId], references: [id], onDelete: SetNull)
+  actor          User?         @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}

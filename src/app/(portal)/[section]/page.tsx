@@ -1,5 +1,8 @@
 export const instant = false;
 
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+
 const titles: Record<string, { title: string; description: string; action: string }> = {
   properties: { title: "Properties", description: "Manage rental properties and units", action: "+ Add Property" },
   tenants: { title: "Tenants", description: "Manage tenant profiles and contacts", action: "+ Add Tenant" },
@@ -17,18 +20,18 @@ const titles: Record<string, { title: string; description: string; action: strin
 
 export default async function ModulePage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
-  const module = titles[section] ?? { title: "Page", description: "KiwiProperty module", action: "Create" };
+  const pageModule = titles[section] ?? { title: "Page", description: "KiwiProperty module", action: "Create" };
 
   return (
     <div className="p-4 lg:p-8">
       <div className="mb-6 flex items-center justify-between">
-        <div><h1 className="text-2xl font-bold text-slate-900">{module.title}</h1><p className="mt-1 text-sm text-slate-500">{module.description}</p></div>
-        <button className="h-10 rounded-lg bg-[#632ad8] px-4 text-sm font-semibold text-white shadow-sm">{module.action}</button>
+        <div><h1 className="text-2xl font-bold text-slate-900">{pageModule.title}</h1><p className="mt-1 text-sm text-slate-500">{pageModule.description}</p></div>
+        <Button size="sm">{pageModule.action}</Button>
       </div>
-      <section className="rounded-xl border border-slate-100 bg-white p-5 shadow-[0_3px_12px_rgba(36,48,82,.06)]">
+      <Card className="p-5">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <label className="flex h-10 min-w-64 items-center rounded-lg border border-slate-200 px-3 text-slate-400">
-            <span className="mr-2">⌕</span><input className="w-full border-0 text-sm text-slate-700 outline-none" placeholder={`Search ${module.title.toLowerCase()}...`} />
+            <span className="mr-2">⌕</span><input className="w-full border-0 text-sm text-slate-700 outline-none" placeholder={`Search ${pageModule.title.toLowerCase()}...`} />
           </label>
           <button className="h-10 rounded-lg border border-slate-200 px-3 text-sm text-slate-600">Filter</button>
         </div>
@@ -39,7 +42,7 @@ export default async function ModulePage({ params }: { params: Promise<{ section
             <p className="mt-1 text-sm text-slate-500">Add the first record to get started.</p>
           </div>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

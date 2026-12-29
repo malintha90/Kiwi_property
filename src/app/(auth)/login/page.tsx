@@ -1,4 +1,42 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+
 export default function LoginPage() {
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setLoading(true);
+
+    const form = new FormData(event.currentTarget);
+    const response = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: form.get("email"),
+        password: form.get("password"),
+      }),
+    }).catch(() => null);
+
+    setLoading(false);
+    if (!response?.ok) {
+      const payload = await response?.json().catch(() => null);
+      setError(payload?.message ?? "Unable to sign in. Please try again.");
+      return;
+    }
+
+    router.push("/dashboard");
+  }
+
   return (
     <main className="grid min-h-screen lg:grid-cols-[38%_62%]">
       <section className="relative hidden overflow-hidden bg-[#1d2b66] text-white lg:flex lg:flex-col lg:justify-between">
@@ -29,10 +67,11 @@ export default function LoginPage() {
             <div className="mx-auto grid size-11 place-items-center rounded-xl bg-[#272c79] text-white">⌂</div>
             <p className="mt-3 font-bold text-[#272c79]">KiwiProperty</p>
           </div>
-          <div className="rounded-2xl border border-slate-100 bg-white p-7 shadow-[0_16px_45px_rgba(36,48,82,.12)] sm:p-9">
+          <Card className="rounded-2xl p-7 shadow-[0_16px_45px_rgba(36,48,82,.12)] sm:p-9">
             <h2 className="text-2xl font-bold text-slate-950">Welcome back</h2>
             <p className="mt-1 text-sm text-slate-500">Sign in to your KiwiProperty account</p>
-            <form action="/dashboard" className="mt-7 space-y-5">
+            <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+              {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
               <label className="block text-sm font-semibold text-slate-700">
                 Email
                 <div className="mt-2 flex h-12 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-[#4f46e5]">
@@ -44,23 +83,23 @@ export default function LoginPage() {
                 Password
                 <div className="mt-2 flex h-12 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-[#4f46e5]">
                   <span className="mr-3 text-slate-400">●</span>
-                  <input name="password" type="password" required defaultValue="password" className="w-full border-0 bg-transparent text-sm outline-none" />
-                  <button type="button" aria-label="Show password" className="ml-2 text-slate-400">◉</button>
+                  <input name="password" type={showPassword ? "text" : "password"} required className="w-full border-0 bg-transparent text-sm outline-none" />
+                  <Button type="button" variant="ghost" size="sm" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)} className="ml-2 h-8 w-8 px-0 text-slate-400">◉</Button>
                 </div>
               </label>
               <div className="text-right">
-                <button type="button" className="text-sm font-semibold text-[#4f46e5]">Forgot password?</button>
+                <Link href="/forgot-password" className="text-sm font-semibold text-[#4f46e5]">Forgot password?</Link>
               </div>
-              <button type="submit" className="h-12 w-full rounded-lg bg-[#632ad8] font-semibold text-white shadow-[0_8px_18px_rgba(99,42,216,.22)] transition hover:bg-[#5422c1]">
-                Sign In
-              </button>
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? "Signing in..." : "Sign In"}
+              </Button>
               <div className="flex items-center gap-3 text-xs text-slate-300"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
-              <button type="button" className="h-12 w-full rounded-lg border border-slate-200 font-semibold text-slate-700 shadow-sm">
+              <Button variant="secondary" className="w-full">
                 <span className="mr-2 text-lg text-[#4285f4]">G</span> Continue with Google
-              </button>
-              <p className="text-center text-sm text-slate-500">Don&apos;t have an account? <a href="/register" className="font-semibold text-[#4f46e5]">Sign up</a></p>
+              </Button>
+              <p className="text-center text-sm text-slate-500">Don&apos;t have an account? <Link href="/register" className="font-semibold text-[#4f46e5]">Sign up</Link></p>
             </form>
-          </div>
+          </Card>
         </div>
       </section>
     </main>

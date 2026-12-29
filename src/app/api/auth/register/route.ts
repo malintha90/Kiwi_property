@@ -1,0 +1,77 @@
+import { NextRequest } from "next/server";
+import { ZodError } from "zod";
+import { registerSchema } from "@/server/auth/schemas";
+import { errorResponse, validationError } from "@/server/auth/http";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+
+function slugify(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+export async function POST(request: NextRequest) {
+  const body = await request.json().catch(() => null);
+
+  try {
+    const input = registerSchema.parse(body);
+    const supabase = await createSupabaseServerClient();
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const { data, error } = await supabase.auth.signUp({
+      email: input.email,
+      password: input.password,
+      options: {
+        emailRedirectTo: `${appUrl}/auth/callback?next=/dashboard`,
+        data: { displayName: input.displayName },
+      },
+    });
+
+    if (error) {
+      return errorResponse("REGISTRATION_FAILED", "We could not create this account.", 400);
+    }
+
+    if (data.user) {
+      const slugBase = slugify(input.organisationName) || `organisation-${crypto.randomUUID().slice(0, 8)}`;
+      const slug = `${slugBase}-${crypto.randomUUID().slice(0, 6)}`;
+
+      await prisma.$transaction(async (tx) => {
+        const user = await tx.user.upsert({
+          where: { authId: data.user!.id },
+          create: {
+            authId: data.user!.id,
+            email: input.email,
+            displayName: input.displayName,
+          },
+          update: {
+            email: input.email,
+            displayName: input.displayName,
+          },
+        });
+
+        const organisation = await tx.organisation.create({
+          data: { name: input.organisationName, slug },
+        });
+
+        await tx.organisationMember.create({
+          data: { organisationId: organisation.id, userId: user.id, role: "OWNER" },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            organisationId: organisation.id,
+            actorId: user.id,
+            action: "organisation.create",
+            outcome: "SUCCESS",
+          },
+        });
+      });
+    }
+
+    return Response.json({
+      ok: true,
+      message: "Account created. Check your email to verify your address.",
+    });
+  } catch (error) {
+    if (error instanceof ZodError) return validationError(error);
+    return errorResponse("AUTH_CONFIG_ERROR", "Registration is unavailable.", 503);
+  }
+}
