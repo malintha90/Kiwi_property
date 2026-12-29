@@ -2,13 +2,15 @@
 
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { postJson } from "@/lib/utils/http";
 
 export function SignOutButton() {
   const router = useRouter();
 
   async function handleSignOut() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    await postJson("/api/auth/logout", {});
+    router.replace("/login");
+    router.refresh();
   }
 
   return (

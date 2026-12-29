@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Div } from "@/components/ui/div";
-import { getCurrentRole } from "@/server/auth/current-role";
+import { getDashboardData } from "@/server/dashboard/get-dashboard-data";
 
 export const instant = false;
 
@@ -16,9 +16,9 @@ const metrics = [
 ];
 
 export default async function DashboardPage() {
-  const role = await getCurrentRole();
-  const isTenant = role === "TENANT";
-  const isContractor = role === "CONTRACTOR";
+  const dashboard = await getDashboardData();
+  const isTenant = dashboard.kind === "TENANT";
+  const isContractor = dashboard.kind === "CONTRACTOR";
 
   if (isTenant) {
     return (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/layout/sign-out-button";
-import { getCurrentRole } from "@/server/auth/current-role";
+import { getCurrentUserProfile } from "@/server/auth/current-role";
+import { getInitials } from "@/lib/utils/format";
 
 const landlordNav = [
   ["Dashboard", "/dashboard", "⌂"],
@@ -30,7 +31,19 @@ const contractorNav = [
 ];
 
 export default async function PortalLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const role = await getCurrentRole();
+  const profile = await getCurrentUserProfile();
+  const role = profile.role;
+  const initials = getInitials(profile.displayName);
+  const roleLabel =
+    role === "LANDLORD"
+      ? "Landlord"
+      : role === "PROPERTY_MANAGER"
+        ? "Property Manager"
+        : role === "TENANT"
+          ? "Tenant"
+          : role === "CONTRACTOR"
+            ? "Maintenance Contractor"
+            : "Member";
 
   const nav =
     role === "TENANT"
@@ -68,8 +81,8 @@ export default async function PortalLayout({ children }: Readonly<{ children: Re
           <div className="flex items-center gap-4">
             <button className="relative grid size-9 place-items-center rounded-full hover:bg-slate-100" aria-label="Notifications">♧<span className="absolute right-1 top-1 size-2 rounded-full bg-red-500" /></button>
             <div className="flex items-center gap-2">
-              <div className="grid size-9 place-items-center rounded-full bg-[#6255cc] text-xs font-bold text-white">DO</div>
-              <div className="hidden text-right sm:block"><p className="text-xs font-bold text-slate-800">Dimitri Kumarage</p><p className="text-[11px] text-slate-500">Property Manager</p></div>
+              <div className="grid size-9 place-items-center rounded-full bg-[#6255cc] text-xs font-bold text-white">{initials}</div>
+              <div className="hidden text-right sm:block"><p className="text-xs font-bold text-slate-800">{profile.displayName}</p><p className="text-[11px] text-slate-500">{roleLabel}</p></div>
               <span className="text-slate-400">⌄</span>
             </div>
           </div>

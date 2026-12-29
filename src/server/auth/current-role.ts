@@ -10,20 +10,51 @@ export type ApplicationRole =
   | "CONTRACTOR"
   | "PLATFORM_ADMIN";
 
-export async function getCurrentRole(): Promise<ApplicationRole> {
+export type CurrentUserProfile = {
+  role: ApplicationRole;
+  displayName: string;
+  email: string;
+};
+
+export async function getCurrentUserProfile(): Promise<CurrentUserProfile> {
   try {
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return "PROPERTY_MANAGER";
+    if (!user) return {
+      role: "PROPERTY_MANAGER",
+      displayName: "Guest",
+      email: "",
+    };
 
     const membership = await prisma.organisationMember.findFirst({
       where: { user: { authId: user.id }, active: true },
       orderBy: { createdAt: "asc" },
-      select: { role: true },
+      select: {
+        role: true,
+        user: {
+          select: { displayName: true, email: true },
+        },
+      },
     });
 
-    return (membership?.role as ApplicationRole | undefined) ?? "PROPERTY_MANAGER";
+    return {
+      role: (membership?.role as ApplicationRole | undefined) ?? "PROPERTY_MANAGER",
+      displayName:
+        membership?.user.displayName ??
+        user.user_metadata?.displayName ??
+        user.email?.split("@")[0] ??
+        "User",
+      email: membership?.user.email ?? user.email ?? "",
+    };
   } catch {
-    return "PROPERTY_MANAGER";
+    return {
+      role: "PROPERTY_MANAGER",
+      displayName: "Guest",
+      email: "",
+    };
   }
+}
+
+export async function getCurrentRole(): Promise<ApplicationRole> {
+  return (await getCurrentUserProfile()).role;
 }

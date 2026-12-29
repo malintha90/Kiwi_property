@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { postJson, type ApiErrorPayload } from "@/lib/utils/http";
 
 export default function RegisterPage() {
   const [error, setError] = useState("");
@@ -19,27 +20,24 @@ export default function RegisterPage() {
     setLoading(true);
     const form = new FormData(event.currentTarget);
 
-    const response = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        organisationName: form.get("organisation"),
-        displayName: form.get("displayName"),
-        email: form.get("email"),
-        password: form.get("password"),
-        accountType: form.get("accountType"),
-      }),
-    }).catch(() => null);
+    const { response, payload } = await postJson<
+      {
+        organisationName: FormDataEntryValue | null;
+        displayName: FormDataEntryValue | null;
+        email: FormDataEntryValue | null;
+        password: FormDataEntryValue | null;
+        accountType: FormDataEntryValue | null;
+      },
+      { ok?: boolean; message?: string } & ApiErrorPayload
+    >("/api/auth/register", {
+      organisationName: form.get("organisation"),
+      displayName: form.get("displayName"),
+      email: form.get("email"),
+      password: form.get("password"),
+      accountType: form.get("accountType"),
+    });
 
     setLoading(false);
-    const payload = await response?.text().then((text) => {
-      if (!text) return null;
-      try {
-        return JSON.parse(text) as { message?: string; fieldErrors?: Record<string, string> };
-      } catch {
-        return null;
-      }
-    }).catch(() => null);
     if (!response?.ok) {
       setError(payload?.message ?? "Unable to create account.");
       setFieldErrors(payload?.fieldErrors ?? {});

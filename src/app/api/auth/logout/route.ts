@@ -1,12 +1,5 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { logout } from "@/server/auth/logout";
 
 export async function POST() {
-  try {
-    const supabase = await createSupabaseServerClient();
-    await supabase.auth.signOut();
-  } catch {
-    // Cookie cleanup is handled below even if configuration is unavailable.
-  }
-
-  return Response.json({ ok: true });
+  return logout();
 }

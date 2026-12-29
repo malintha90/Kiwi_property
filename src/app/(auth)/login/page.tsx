@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { postJson, type ApiErrorPayload } from "@/lib/utils/http";
 
 export default function LoginPage() {
   const [error, setError] = useState("");
@@ -22,18 +23,16 @@ export default function LoginPage() {
     setLoading(true);
 
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: form.get("email"),
-        password: form.get("password"),
-      }),
-    }).catch(() => null);
+    const { response, payload } = await postJson<
+      { email: FormDataEntryValue | null; password: FormDataEntryValue | null },
+      { ok?: boolean } & ApiErrorPayload
+    >("/api/auth/login", {
+      email: form.get("email"),
+      password: form.get("password"),
+    });
 
     setLoading(false);
     if (!response?.ok) {
-      const payload = await response?.json().catch(() => null);
       setError(payload?.message ?? "Unable to sign in. Please try again.");
       return;
     }
