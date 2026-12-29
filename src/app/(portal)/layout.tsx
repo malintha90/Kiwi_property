@@ -1,0 +1,56 @@
+import Link from "next/link";
+
+const nav = [
+  ["Dashboard", "/dashboard", "⌂"],
+  ["Properties", "/properties", "⌂"],
+  ["Tenants", "/tenants", "♙"],
+  ["Tenancies", "/tenancies", "▤"],
+  ["Rent & Payments", "/rent", "$"],
+  ["Maintenance", "/maintenance", "⌁"],
+  ["Inspections", "/inspections", "▣"],
+  ["Expenses", "/expenses", "◫"],
+  ["Documents", "/documents", "▱"],
+  ["Reports", "/reports", "▥"],
+];
+
+export default function PortalLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <div className="min-h-screen bg-[#f4f6fb]">
+      <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[210px] flex-col bg-[#171e44] text-white lg:flex">
+        <div className="flex h-[72px] items-center px-5 text-lg font-bold">
+          <span className="mr-3 grid size-8 place-items-center rounded-md bg-white/10">⌂</span>
+          KiwiProperty
+        </div>
+        <nav className="flex-1 space-y-1 px-3" aria-label="Main navigation">
+          {nav.map(([label, href, icon], index) => (
+            <Link
+              key={label}
+              href={href}
+              className={`flex h-10 items-center rounded-md px-3 text-sm transition ${index === 0 ? "bg-[#4258c8]" : "text-slate-300 hover:bg-white/8 hover:text-white"}`}
+            >
+              <span className="mr-3 w-5 text-center">{icon}</span>{label}
+            </Link>
+          ))}
+        </nav>
+        <Link href="/settings" className="mx-3 mb-5 flex h-11 items-center rounded-md px-3 text-sm text-slate-300 hover:bg-white/8">
+          <span className="mr-3">⚙</span> Settings
+        </Link>
+      </aside>
+      <header className="fixed left-0 right-0 top-0 z-20 h-[72px] border-b border-slate-200 bg-white lg:left-[210px]">
+        <div className="flex h-full items-center justify-between px-5 lg:px-8">
+          <button className="grid size-9 place-items-center rounded-lg border border-slate-200 lg:hidden" aria-label="Open menu">☰</button>
+          <div className="hidden lg:block" />
+          <div className="flex items-center gap-4">
+            <button className="relative grid size-9 place-items-center rounded-full hover:bg-slate-100" aria-label="Notifications">♧<span className="absolute right-1 top-1 size-2 rounded-full bg-red-500" /></button>
+            <div className="flex items-center gap-2">
+              <div className="grid size-9 place-items-center rounded-full bg-[#6255cc] text-xs font-bold text-white">DO</div>
+              <div className="hidden text-right sm:block"><p className="text-xs font-bold text-slate-800">Dimitri Kumarage</p><p className="text-[11px] text-slate-500">Property Manager</p></div>
+              <span className="text-slate-400">⌄</span>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main className="min-h-screen pt-[72px] lg:ml-[210px]">{children}</main>
+    </div>
+  );
+}
