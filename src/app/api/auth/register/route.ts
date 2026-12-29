@@ -88,6 +88,9 @@ export async function POST(request: NextRequest) {
             outcome: "SUCCESS",
           },
         });
+      }, {
+        maxWait: 30000,
+        timeout: 60000,
       });
     }
 
