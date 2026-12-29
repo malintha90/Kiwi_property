@@ -9,11 +9,13 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setSuccess("");
+    setFieldErrors({});
     setLoading(true);
     const form = new FormData(event.currentTarget);
 
@@ -32,6 +34,7 @@ export default function RegisterPage() {
     const payload = await response?.json().catch(() => null);
     if (!response?.ok) {
       setError(payload?.message ?? "Unable to create account.");
+      setFieldErrors(payload?.fieldErrors ?? {});
       return;
     }
     setSuccess(payload.message);
@@ -49,10 +52,10 @@ export default function RegisterPage() {
           {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           {success && <p role="status" className="mb-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">{success}</p>}
           <div className="space-y-4">
-            <label className="block text-sm font-semibold">Full name<input required name="displayName" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /></label>
-            <label className="block text-sm font-semibold">Organisation name<input required name="organisation" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /></label>
-            <label className="block text-sm font-semibold">Email<input required type="email" name="email" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /></label>
-            <label className="block text-sm font-semibold">Password<input required type="password" name="password" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /></label>
+            <label className="block text-sm font-semibold">Full name<input required name="displayName" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" />{fieldErrors.displayName && <span className="mt-1 block text-xs font-normal text-red-600">{fieldErrors.displayName}</span>}</label>
+            <label className="block text-sm font-semibold">Organisation name<input required name="organisation" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" />{fieldErrors.organisationName && <span className="mt-1 block text-xs font-normal text-red-600">{fieldErrors.organisationName}</span>}</label>
+            <label className="block text-sm font-semibold">Email<input required type="email" name="email" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" />{fieldErrors.email && <span className="mt-1 block text-xs font-normal text-red-600">{fieldErrors.email}</span>}</label>
+            <label className="block text-sm font-semibold">Password<input required type="password" name="password" minLength={8} maxLength={72} autoComplete="new-password" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /><span className="mt-1 block text-xs font-normal text-slate-500">Use at least 8 characters.</span>{fieldErrors.password && <span className="mt-1 block text-xs font-normal text-red-600">{fieldErrors.password}</span>}</label>
             <Button type="submit" className="w-full" disabled={loading}>{loading ? "Creating account..." : "Create account"}</Button>
           </div>
           <p className="mt-5 text-center text-sm text-slate-500">Already have an account? <Link href="/login" className="font-semibold text-[#4f46e5]">Sign in</Link></p>

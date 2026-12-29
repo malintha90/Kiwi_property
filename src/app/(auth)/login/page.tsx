@@ -83,7 +83,7 @@ export default function LoginPage() {
                 Password
                 <div className="mt-2 flex h-12 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-[#4f46e5]">
                   <span className="mr-3 text-slate-400">●</span>
-                  <input name="password" type={showPassword ? "text" : "password"} required className="w-full border-0 bg-transparent text-sm outline-none" />
+                  <input name="password" type={showPassword ? "text" : "password"} required minLength={8} maxLength={72} autoComplete="current-password" className="w-full border-0 bg-transparent text-sm outline-none" />
                   <Button type="button" variant="ghost" size="sm" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)} className="ml-2 h-8 w-8 px-0 text-slate-400">◉</Button>
                 </div>
               </label>

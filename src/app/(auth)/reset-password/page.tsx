@@ -47,8 +47,8 @@ export default function ResetPasswordPage() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           {message && <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">{message}</p>}
-          <label className="block text-sm font-semibold">New password<input required type="password" minLength={8} name="password" autoComplete="new-password" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /></label>
-          <label className="block text-sm font-semibold">Confirm password<input required type="password" minLength={8} name="confirmation" autoComplete="new-password" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /></label>
+          <label className="block text-sm font-semibold">New password<input required type="password" minLength={8} maxLength={72} name="password" autoComplete="new-password" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /></label>
+          <label className="block text-sm font-semibold">Confirm password<input required type="password" minLength={8} maxLength={72} name="confirmation" autoComplete="new-password" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" /></label>
           <Button type="submit" className="w-full" disabled={loading}>{loading ? "Updating..." : "Update password"}</Button>
         </form>
       </Card>
