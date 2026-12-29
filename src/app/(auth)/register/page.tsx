@@ -31,13 +31,20 @@ export default function RegisterPage() {
     }).catch(() => null);
 
     setLoading(false);
-    const payload = await response?.json().catch(() => null);
+    const payload = await response?.text().then((text) => {
+      if (!text) return null;
+      try {
+        return JSON.parse(text) as { message?: string; fieldErrors?: Record<string, string> };
+      } catch {
+        return null;
+      }
+    }).catch(() => null);
     if (!response?.ok) {
       setError(payload?.message ?? "Unable to create account.");
       setFieldErrors(payload?.fieldErrors ?? {});
       return;
     }
-    setSuccess(payload.message);
+    setSuccess(payload?.message ?? "Account created.");
   }
 
   return (

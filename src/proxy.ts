@@ -28,6 +28,10 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   const pathname = request.nextUrl.pathname;
+  if (pathname.startsWith("/api/")) {
+    return response;
+  }
+
   const isPublic = publicRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
   if (!user && !isPublic && pathname !== "/") {
