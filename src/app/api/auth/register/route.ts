@@ -14,6 +14,21 @@ export async function POST(request: NextRequest) {
 
   try {
     const input = registerSchema.parse(body);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (
+      !supabaseUrl ||
+      !publishableKey ||
+      supabaseUrl.includes("your-project") ||
+      publishableKey === "your_supabase_publishable_key"
+    ) {
+      return errorResponse(
+        "AUTH_CONFIG_ERROR",
+        "Supabase authentication is not configured. Add the project URL and publishable key.",
+        503,
+      );
+    }
+
     const supabase = await createSupabaseServerClient();
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
     const { data, error } = await supabase.auth.signUp({
