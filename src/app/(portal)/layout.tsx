@@ -2,32 +2,45 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { getCurrentUserProfile } from "@/server/auth/current-role";
 import { getInitials } from "@/lib/utils/format";
+import {
+  SidebarNavigation,
+  type NavigationItem,
+} from "@/components/layout/sidebar-navigation";
 
-const landlordNav = [
-  ["Dashboard", "/dashboard", "⌂"],
-  ["Properties", "/properties", "⌂"],
-  ["Tenants", "/tenants", "♙"],
-  ["Tenancies", "/tenancies", "▤"],
-  ["Rent & Payments", "/rent", "$"],
-  ["Maintenance", "/maintenance", "⌁"],
-  ["Inspections", "/inspections", "▣"],
-  ["Expenses", "/expenses", "◫"],
-  ["Documents", "/documents", "▱"],
-  ["Reports", "/reports", "▥"],
+export const instant = false;
+
+const landlordNav: readonly NavigationItem[] = [
+  ["Dashboard", "/landlord/dashboard", "⌂"],
+  ["Properties", "/landlord/properties", "⌂"],
+  ["Tenants", "/landlord/tenants", "♙"],
+  ["Tenancies", "/landlord/tenancies", "▤"],
+  ["Rent & Payments", "/landlord/rent", "$"],
+  ["Maintenance", "/landlord/maintenance", "⌁"],
+  ["Contractors", "/landlord/contractors", "♙"],
+  ["Advertising", "/landlord/advertising", "▣"],
+  ["Inspections", "/landlord/inspections", "▣"],
+  ["Expenses", "/landlord/expenses", "◫"],
+  ["Documents", "/landlord/documents", "▱"],
+  ["Reports", "/landlord/reports", "▥"],
 ];
 
-const tenantNav = [
-  ["Dashboard", "/dashboard", "⌂"],
-  ["My Tenancy", "/tenancies", "▤"],
-  ["Maintenance", "/maintenance", "⌁"],
-  ["Documents", "/documents", "▱"],
+const tenantNav: readonly NavigationItem[] = [
+  ["Dashboard", "/tenant/dashboard", "⌂"],
+  ["My Property", "/tenant/property", "⌂"],
+  ["My Tenancy", "/tenant/tenancy", "▤"],
+  ["Rent", "/tenant/rent", "$"],
+  ["Maintenance", "/tenant/maintenance", "⌁"],
+  ["Documents", "/tenant/documents", "▱"],
 ];
 
-const contractorNav = [
-  ["Dashboard", "/dashboard", "⌂"],
-  ["Invitations", "/contractors", "♙"],
-  ["Maintenance Jobs", "/maintenance", "⌁"],
-  ["Invoices", "/rent", "$"],
+const contractorNav: readonly NavigationItem[] = [
+  ["Dashboard", "/contractor/dashboard", "⌂"],
+  ["Invitations", "/contractor/invitations", "♙"],
+  ["Jobs", "/contractor/jobs", "⌁"],
+  ["Quotes", "/contractor/quotes", "$"],
+  ["Invoices", "/contractor/invoices", "$"],
+  ["Availability", "/contractor/availability", "▣"],
+  ["Profile", "/contractor/profile", "♙"],
 ];
 
 export default async function PortalLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -58,17 +71,7 @@ export default async function PortalLayout({ children }: Readonly<{ children: Re
           <span className="mr-3 grid size-8 place-items-center rounded-md bg-white/10">⌂</span>
           KiwiProperty
         </div>
-        <nav className="flex-1 space-y-1 px-3" aria-label="Main navigation">
-          {nav.map(([label, href, icon], index) => (
-            <Link
-              key={label}
-              href={href}
-              className={`flex h-10 items-center rounded-md px-3 text-sm transition ${index === 0 ? "bg-[#4258c8]" : "text-slate-300 hover:bg-white/8 hover:text-white"}`}
-            >
-              <span className="mr-3 w-5 text-center">{icon}</span>{label}
-            </Link>
-          ))}
-        </nav>
+        <SidebarNavigation items={nav} />
         <Link href="/settings" className="mx-3 mb-5 flex h-11 items-center rounded-md px-3 text-sm text-slate-300 hover:bg-white/8">
           <span className="mr-3">⚙</span> Settings
         </Link>

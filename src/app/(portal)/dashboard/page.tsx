@@ -1,19 +1,9 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Div } from "@/components/ui/div";
 import { getDashboardData } from "@/server/dashboard/get-dashboard-data";
 
 export const instant = false;
-
-const metrics = [
-  ["12", "Total Properties", "bg-[#edf2ff]", "⌂", "text-[#4f46e5]"],
-  ["11", "Occupied", "bg-[#edf3ff]", "▥", "text-[#2463eb]"],
-  ["1", "Vacant", "bg-[#fff1f1]", "⌂", "text-[#ef4444]"],
-  ["$26,400", "Rent Collected", "bg-[#effbf5]", "$", "text-[#16a34a]"],
-  ["$24,850", "Rent Collected", "bg-[#eefcf4]", "$", "text-[#16a34a]"],
-  ["$1,550", "Outstanding", "bg-[#fff2f2]", "!", "text-[#ef4444]"],
-];
 
 export default async function DashboardPage() {
   const dashboard = await getDashboardData();
@@ -47,6 +37,17 @@ export default async function DashboardPage() {
     );
   }
 
+  if (dashboard.kind !== "LANDLORD") return null;
+
+  const metrics = [
+    [String(dashboard.totalProperties), "Total Properties", "bg-[#edf2ff]", "⌂", "text-[#4f46e5]"],
+    [String(dashboard.occupiedProperties), "Occupied", "bg-[#edf3ff]", "▥", "text-[#2463eb]"],
+    [String(dashboard.vacantProperties), "Vacant", "bg-[#fff1f1]", "⌂", "text-[#ef4444]"],
+    ["0", "Active Tenants", "bg-[#effbf5]", "♙", "text-[#16a34a]"],
+    ["$0", "Rent Collected", "bg-[#eefcf4]", "$", "text-[#16a34a]"],
+    ["$0", "Outstanding", "bg-[#fff2f2]", "!", "text-[#ef4444]"],
+  ];
+
   return (
     <div className="p-4 lg:p-8">
       <div className="mb-6 flex items-center justify-between">
@@ -54,9 +55,11 @@ export default async function DashboardPage() {
           <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">Overview of your property portfolio</p>
         </div>
-        <Button variant="secondary" size="sm">
-          <span className="mr-2">▦</span> This Month
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Link href="/landlord/properties" className="inline-flex h-10 items-center rounded-lg bg-[#632ad8] px-3 text-sm font-semibold text-white shadow-sm">+ Add Property</Link>
+          <Link href="/landlord/tenants" className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700">+ Add Tenant</Link>
+          <Link href="/landlord/tenancies" className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700">Create Tenancy</Link>
+        </div>
       </div>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Portfolio summary">
@@ -104,12 +107,13 @@ export default async function DashboardPage() {
           <h2 className="font-bold text-slate-800">Property Status</h2>
           <div className="mt-5 flex items-center justify-center">
             <div className="relative grid size-36 place-items-center rounded-full bg-[conic-gradient(#6c63d8_0_91.7%,#f2a2a2_91.7%_100%)] before:absolute before:size-24 before:rounded-full before:bg-white">
-              <div className="relative text-center"><p className="text-2xl font-bold">12</p><p className="text-xs text-slate-500">Properties</p></div>
+              <div className="relative text-center"><p className="text-2xl font-bold">{dashboard.totalProperties}</p><p className="text-xs text-slate-500">Properties</p></div>
             </div>
           </div>
-          <div className="mt-4 flex justify-center gap-5 text-xs text-slate-500"><span><b className="mr-1 text-[#6c63d8]">●</b>Occupied (11) · 91.7%</span><span><b className="mr-1 text-[#f2a2a2]">●</b>Vacant (1)</span></div>
+          <div className="mt-4 flex justify-center gap-5 text-xs text-slate-500"><span><b className="mr-1 text-[#6c63d8]">●</b>Occupied ({dashboard.occupiedProperties})</span><span><b className="mr-1 text-[#f2a2a2]">●</b>Vacant ({dashboard.vacantProperties})</span></div>
         </Card>
       </section>
+
     </div>
   );
 }

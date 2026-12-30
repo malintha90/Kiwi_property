@@ -29,6 +29,23 @@ enum AuditOutcome {
   FAILURE
 }
 
+enum PropertyType {
+  HOUSE
+  APARTMENT
+  TOWNHOUSE
+  UNIT
+  COMMERCIAL
+  OTHER
+}
+
+enum PropertyStatus {
+  ACTIVE
+  VACANT
+  OCCUPIED
+  UNDER_CONSTRUCTION
+  ARCHIVED
+}
+
 model User {
   id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   authId         String              @unique @map("auth_id") @db.Uuid
@@ -39,6 +56,7 @@ model User {
   updatedAt      DateTime            @updatedAt @map("updated_at")
   memberships    OrganisationMember[]
   auditLogs      AuditLog[]          @relation("AuditActor")
+  createdProperties Property[]       @relation("PropertyCreator")
 
   @@map("users")
 }
@@ -52,6 +70,7 @@ model Organisation {
   updatedAt   DateTime            @updatedAt @map("updated_at")
   members     OrganisationMember[]
   auditLogs   AuditLog[]
+  properties  Property[]
 
   @@index([status])
   @@map("organisations")
@@ -90,4 +109,58 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+model Property {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId     String         @map("organisation_id") @db.Uuid
+  createdById        String         @map("created_by") @db.Uuid
+  name               String
+  addressLine1       String         @map("address_line1")
+  addressLine2       String?        @map("address_line2")
+  suburb             String
+  city               String
+  postcode           String
+  propertyType       PropertyType   @map("property_type")
+  status             PropertyStatus @default(ACTIVE)
+  description        String?
+  bedrooms           Int            @default(0)
+  bathrooms          Int            @default(0)
+  parkingSpaces      Int            @default(0) @map("parking_spaces")
+  features           String[]       @default([])
+  ownerReference     String?        @map("owner_reference")
+  photoUrl           String?        @map("photo_url")
+  weeklyRentCents    Int            @default(0) @map("weekly_rent_cents")
+  availableDate      DateTime?      @map("available_date")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+  archivedAt         DateTime?      @map("archived_at")
+  organisation       Organisation   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  createdBy          User           @relation("PropertyCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  units              Unit[]
+
+  @@index([organisationId, status])
+  @@index([organisationId, suburb])
+  @@index([organisationId, propertyType])
+  @@map("properties")
+}
+
+model Unit {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId     String         @map("property_id") @db.Uuid
+  organisationId String         @map("organisation_id") @db.Uuid
+  name           String
+  description    String?
+  status         PropertyStatus @default(VACANT)
+  bedrooms       Int            @default(0)
+  bathrooms      Int            @default(0)
+  parkingSpaces  Int            @default(0) @map("parking_spaces")
+  weeklyRentCents Int           @default(0) @map("weekly_rent_cents")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  property       Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, status])
+  @@index([propertyId])
+  @@map("units")
 }

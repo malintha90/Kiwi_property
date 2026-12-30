@@ -14,6 +14,9 @@ export type CurrentUserProfile = {
   role: ApplicationRole;
   displayName: string;
   email: string;
+  organisationId: string | null;
+  userId: string | null;
+  authId: string | null;
 };
 
 export async function getCurrentUserProfile(): Promise<CurrentUserProfile> {
@@ -24,6 +27,9 @@ export async function getCurrentUserProfile(): Promise<CurrentUserProfile> {
       role: "PROPERTY_MANAGER",
       displayName: "Guest",
       email: "",
+      organisationId: null,
+      userId: null,
+      authId: null,
     };
 
     const membership = await prisma.organisationMember.findFirst({
@@ -31,8 +37,9 @@ export async function getCurrentUserProfile(): Promise<CurrentUserProfile> {
       orderBy: { createdAt: "asc" },
       select: {
         role: true,
+        organisationId: true,
         user: {
-          select: { displayName: true, email: true },
+          select: { id: true, authId: true, displayName: true, email: true },
         },
       },
     });
@@ -45,12 +52,18 @@ export async function getCurrentUserProfile(): Promise<CurrentUserProfile> {
         user.email?.split("@")[0] ??
         "User",
       email: membership?.user.email ?? user.email ?? "",
+      organisationId: membership?.organisationId ?? null,
+      userId: membership?.user.id ?? null,
+      authId: membership?.user.authId ?? user.id,
     };
   } catch {
     return {
       role: "PROPERTY_MANAGER",
       displayName: "Guest",
       email: "",
+      organisationId: null,
+      userId: null,
+      authId: null,
     };
   }
 }
