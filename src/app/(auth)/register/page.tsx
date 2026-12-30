@@ -5,12 +5,14 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { postJson, type ApiErrorPayload } from "@/lib/utils/http";
+import { useToast } from "@/components/ui/toast";
 
 export default function RegisterPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { showToast } = useToast();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,11 +41,16 @@ export default function RegisterPage() {
 
     setLoading(false);
     if (!response?.ok) {
-      setError(payload?.message ?? "Unable to create account.");
+      const message = payload?.message ?? "Unable to create account.";
+      setError(message);
+      showToast(message, "error");
       setFieldErrors(payload?.fieldErrors ?? {});
       return;
     }
-    setSuccess(payload?.message ?? "Account created.");
+    const message = payload?.message ?? "Account created.";
+    setSuccess(message);
+    showToast("Account created successfully.");
+    event.currentTarget.reset();
     window.location.replace("/login?registered=1");
   }
 

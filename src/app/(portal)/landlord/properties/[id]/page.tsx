@@ -1,20 +1,38 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
-import { getProperty } from "@/server/properties/property-service";
+import { PropertyDetailTabs } from "@/features/properties/components/property-detail-tabs";
+import { getPropertyDetail } from "@/server/properties/property-detail-service";
+import { PropertyEdit } from "@/features/properties/components/property-edit";
 
 export const instant = false;
 
 export default async function PropertyDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const property = await getProperty(id);
-  if (!property) notFound();
-
-  const tabs = ["Overview", "Tenants & tenancies", "Rent & payments", "Maintenance", "Contractors", "Documents", "Activity"];
+  const paramsState = await searchParams;
+  const tab = typeof paramsState.tab === "string" ? paramsState.tab : "overview";
+  let detail;
+  try {
+    detail = await getPropertyDetail(id);
+  } catch {
+    notFound();
+  }
+  const { property, tenants, contractors, activity } = detail;
+  const tabs = [
+    ["overview", "Overview"],
+    ["tenants-tenancies", "Tenants & tenancies"],
+    ["rent-payments", "Rent & payments"],
+    ["maintenance", "Maintenance"],
+    ["contractors", "Contractors"],
+    ["documents", "Documents"],
+    ["activity", "Activity"],
+  ] as const;
 
   return (
     <div className="p-4 lg:p-8">
@@ -25,16 +43,51 @@ export default async function PropertyDetailPage({
             <h1 className="text-2xl font-bold text-slate-900">{property.name}</h1>
             <p className="mt-1 text-sm text-slate-500">{property.addressLine1}, {property.suburb}, {property.city} {property.postcode}</p>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{property.status}</span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{property.status}</span>
+            <PropertyEdit
+              property={{
+                id: property.id,
+                name: property.name,
+                addressLine1: property.addressLine1,
+                addressLine2: property.addressLine2,
+                suburb: property.suburb,
+                city: property.city,
+                postcode: property.postcode,
+                propertyType: property.propertyType,
+                status: property.status,
+                description: property.description,
+                bedrooms: property.bedrooms,
+                bathrooms: property.bathrooms,
+                parkingSpaces: property.parkingSpaces,
+                features: property.features,
+                ownerReference: property.ownerReference,
+                photoUrl: property.photoUrl,
+                weeklyRentCents: property.weeklyRentCents,
+              }}
+            />
+          </div>
         </div>
       </div>
 
       <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Property detail tabs">
-        {tabs.map((tab, index) => (
-          <span key={tab} className={`whitespace-nowrap px-4 py-3 text-sm ${index === 0 ? "border-b-2 border-[#4f46e5] font-bold text-[#4f46e5]" : "text-slate-500"}`}>{tab}</span>
+        {tabs.map(([id, label]) => (
+          <Link
+            key={id}
+            href={`?tab=${id}`}
+            aria-current={tab === id ? "page" : undefined}
+            className={`whitespace-nowrap px-4 py-3 text-sm ${
+              tab === id
+                ? "border-b-2 border-[#4f46e5] font-bold text-[#4f46e5]"
+                : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            {label}
+          </Link>
         ))}
       </nav>
 
+      {tab === "overview" ? (
       <section className="grid gap-4 xl:grid-cols-[1fr_360px]">
         <Card className="p-5">
           <h2 className="font-bold text-slate-900">Property overview</h2>
@@ -54,6 +107,26 @@ export default async function PropertyDetailPage({
             <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Parking</p><p className="mt-1 font-bold">{property.parkingSpaces}</p></div>
             <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Units</p><p className="mt-1 font-bold">{property.units.length}</p></div>
           </div>
+          {property.tenancies.find((tenancy) => tenancy.status === "ACTIVE") && (() => {
+            const tenancy = property.tenancies.find((item) => item.status === "ACTIVE")!;
+            const names = tenancy.parties.map(({ tenant }) => `${tenant.firstName} ${tenant.lastName}`).join(", ");
+            const startDate = new Intl.DateTimeFormat("en-NZ", { day: "numeric", month: "short", year: "numeric" }).format(tenancy.startDate);
+            const endDate = tenancy.endDate
+              ? new Intl.DateTimeFormat("en-NZ", { day: "numeric", month: "short", year: "numeric" }).format(tenancy.endDate)
+              : "No end date";
+            return (
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border border-slate-200 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Tenant(s)</p>
+                  <p className="mt-2 text-sm font-bold text-slate-800">{names}</p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Tenancy duration</p>
+                  <p className="mt-2 text-sm font-bold text-slate-800">{startDate} — {endDate}</p>
+                </div>
+              </div>
+            );
+          })()}
           {property.description && <p className="mt-5 text-sm leading-6 text-slate-600">{property.description}</p>}
           {property.features.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{property.features.map((feature) => <span key={feature} className="rounded-full bg-[#eef2ff] px-3 py-1 text-xs font-semibold text-[#4f46e5]">{feature}</span>)}</div>}
         </Card>
@@ -74,6 +147,87 @@ export default async function PropertyDetailPage({
           )}
         </Card>
       </section>
+      ) : (
+        <PropertyDetailTabs
+          propertyId={property.id}
+          tab={tab}
+          units={property.units.map((unit) => ({
+            id: unit.id,
+            name: unit.name,
+            status: unit.status,
+            weeklyRentCents: unit.weeklyRentCents,
+          }))}
+          tenants={tenants.map((tenant) => ({
+            id: tenant.id,
+            firstName: tenant.firstName,
+            lastName: tenant.lastName,
+            email: tenant.email,
+            phone: tenant.phone,
+            status: tenant.status,
+            assignedToProperty: tenant.assignedToProperty,
+          }))}
+          tenancies={property.tenancies.map((tenancy) => ({
+            id: tenancy.id,
+            status: tenancy.status,
+            startDate: tenancy.startDate.toISOString(),
+            endDate: tenancy.endDate?.toISOString() ?? null,
+            rentCents: tenancy.rentCents,
+            frequency: tenancy.frequency,
+            bondCents: tenancy.bondCents,
+            agreementUrl: tenancy.agreementUrl,
+            parties: tenancy.parties.map((party) => ({
+              tenant: {
+                id: party.tenant.id,
+                firstName: party.tenant.firstName,
+                lastName: party.tenant.lastName,
+                email: party.tenant.email,
+                phone: party.tenant.phone,
+                status: party.tenant.status,
+              },
+            })),
+            rentCharges: tenancy.rentCharges.map((charge) => ({
+              id: charge.id,
+              dueDate: charge.dueDate.toISOString(),
+              amountCents: charge.amountCents,
+              paidCents: charge.paidCents,
+              status: charge.status,
+            })),
+          }))}
+          maintenance={property.maintenanceRequests.map((request) => ({
+            id: request.id,
+            category: request.category,
+            urgency: request.urgency,
+            status: request.status,
+            description: request.description,
+            accessNotes: request.accessNotes,
+            createdAt: request.createdAt.toISOString(),
+          }))}
+          contractors={contractors.map((contractor) => ({
+            id: contractor.id,
+            businessName: contractor.businessName,
+            contactName: contractor.contactName,
+            email: contractor.email,
+            phone: contractor.phone,
+            status: contractor.status,
+          }))}
+          documents={property.documents.map((document) => ({
+            id: document.id,
+            name: document.name,
+            category: document.category,
+            fileUrl: document.fileUrl,
+            fileType: document.fileType,
+            fileSize: document.fileSize,
+            createdAt: document.createdAt.toISOString(),
+          }))}
+          activity={activity.map((item) => ({
+            id: item.id,
+            action: item.action,
+            outcome: item.outcome,
+            createdAt: item.createdAt.toISOString(),
+            actor: item.actor,
+          }))}
+        />
+      )}
     </div>
   );
 }

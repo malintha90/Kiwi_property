@@ -46,6 +46,57 @@ enum PropertyStatus {
   ARCHIVED
 }
 
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum TenancyStatus {
+  UPCOMING
+  ACTIVE
+  ENDED
+  CANCELLED
+}
+
+enum RentFrequency {
+  WEEKLY
+  FORTNIGHTLY
+  MONTHLY
+}
+
+enum RentChargeStatus {
+  DUE
+  PART_PAID
+  PAID
+  WAIVED
+  VOID
+}
+
+enum MaintenanceRequestStatus {
+  REPORTED
+  TRIAGE
+  APPROVED
+  REJECTED
+  CANCELLED
+  JOB_CREATED
+  COMPLETED
+}
+
+enum MaintenanceUrgency {
+  LOW
+  MEDIUM
+  HIGH
+  EMERGENCY
+}
+
+enum ContractorStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
 model User {
   id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   authId         String              @unique @map("auth_id") @db.Uuid
@@ -138,6 +189,9 @@ model Property {
   organisation       Organisation   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
   createdBy          User           @relation("PropertyCreator", fields: [createdById], references: [id], onDelete: Restrict)
   units              Unit[]
+  tenancies          Tenancy[]
+  maintenanceRequests MaintenanceRequest[]
+  documents          PropertyDocument[]
 
   @@index([organisationId, status])
   @@index([organisationId, suburb])
@@ -159,8 +213,135 @@ model Unit {
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
   property       Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenancies      Tenancy[]
 
   @@index([organisationId, status])
   @@index([propertyId])
   @@map("units")
+}
+
+model Tenant {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String       @map("organisation_id") @db.Uuid
+  firstName      String       @map("first_name")
+  lastName       String       @map("last_name")
+  email          String
+  phone          String?
+  status         TenantStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  tenancies      TenancyTenant[]
+
+  @@unique([organisationId, email])
+  @@index([organisationId, status])
+  @@map("tenants")
+}
+
+model Tenancy {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String        @map("organisation_id") @db.Uuid
+  propertyId     String        @map("property_id") @db.Uuid
+  unitId         String?       @map("unit_id") @db.Uuid
+  status         TenancyStatus @default(ACTIVE)
+  startDate      DateTime      @map("start_date")
+  endDate        DateTime?     @map("end_date")
+  rentCents      Int           @map("rent_cents")
+  frequency      RentFrequency
+  bondCents      Int           @default(0) @map("bond_cents")
+  agreementUrl   String?       @map("agreement_url")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  parties        TenancyTenant[]
+  rentCharges    RentCharge[]
+  property       Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit           Unit?         @relation(fields: [unitId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, propertyId, status])
+  @@index([organisationId, unitId])
+  @@map("tenancies")
+}
+
+model TenancyTenant {
+  tenancyId String @map("tenancy_id") @db.Uuid
+  tenantId  String @map("tenant_id") @db.Uuid
+  isPrimary Boolean @default(false) @map("is_primary")
+  createdAt DateTime @default(now()) @map("created_at")
+  tenancy   Tenancy @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([tenancyId, tenantId])
+  @@index([tenantId])
+  @@map("tenancy_tenants")
+}
+
+model RentCharge {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String          @map("organisation_id") @db.Uuid
+  tenancyId      String          @map("tenancy_id") @db.Uuid
+  dueDate        DateTime        @map("due_date")
+  amountCents    Int             @map("amount_cents")
+  paidCents      Int             @default(0) @map("paid_cents")
+  status         RentChargeStatus @default(DUE)
+  description    String?
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  tenancy        Tenancy         @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, tenancyId, dueDate])
+  @@index([organisationId, status])
+  @@map("rent_charges")
+}
+
+model MaintenanceRequest {
+  id             String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String                  @map("organisation_id") @db.Uuid
+  propertyId     String                  @map("property_id") @db.Uuid
+  unitId         String?                 @map("unit_id") @db.Uuid
+  tenantId       String?                 @map("tenant_id") @db.Uuid
+  category       String
+  urgency        MaintenanceUrgency      @default(MEDIUM)
+  status         MaintenanceRequestStatus @default(REPORTED)
+  description    String
+  accessNotes    String?                 @map("access_notes")
+  createdAt      DateTime                @default(now()) @map("created_at")
+  updatedAt      DateTime                @updatedAt @map("updated_at")
+  property       Property                @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, propertyId, status])
+  @@index([organisationId, urgency])
+  @@map("maintenance_requests")
+}
+
+model Contractor {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String          @map("organisation_id") @db.Uuid
+  businessName   String          @map("business_name")
+  contactName    String?         @map("contact_name")
+  email          String?
+  phone          String?
+  nzbn           String?
+  gstRegistered  Boolean         @default(false) @map("gst_registered")
+  status         ContractorStatus @default(INVITED)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  @@index([organisationId, status])
+  @@index([organisationId, businessName])
+  @@map("contractors")
+}
+
+model PropertyDocument {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String   @map("organisation_id") @db.Uuid
+  propertyId     String   @map("property_id") @db.Uuid
+  name           String
+  category       String
+  fileUrl        String   @map("file_url")
+  fileType       String   @map("file_type")
+  fileSize       Int      @map("file_size")
+  createdAt      DateTime @default(now()) @map("created_at")
+  property       Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, propertyId])
+  @@map("property_documents")
 }

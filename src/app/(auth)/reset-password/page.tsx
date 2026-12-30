@@ -3,11 +3,13 @@
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useToast } from "@/components/ui/toast";
 
 export default function ResetPasswordPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -21,6 +23,7 @@ export default function ResetPasswordPage() {
     if (password !== confirmation) {
       setLoading(false);
       setError("Passwords do not match.");
+      showToast("Passwords do not match.", "error");
       return;
     }
 
@@ -33,10 +36,14 @@ export default function ResetPasswordPage() {
     setLoading(false);
     const payload = await response?.json().catch(() => null);
     if (!response?.ok) {
-      setError(payload?.message ?? "Unable to reset your password.");
+      const message = payload?.message ?? "Unable to reset your password.";
+      setError(message);
+      showToast(message, "error");
       return;
     }
     setMessage(payload.message);
+    showToast("Password updated successfully.");
+    event.currentTarget.reset();
   }
 
   return (

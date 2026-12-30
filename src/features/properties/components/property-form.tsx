@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { postJson, type ApiErrorPayload } from "@/lib/utils/http";
+import { useToast } from "@/components/ui/toast";
 
 export function PropertyForm() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,10 +52,14 @@ export function PropertyForm() {
 
     setLoading(false);
     if (!response?.ok) {
-      setError(payload?.message ?? "Unable to create property.");
+      const message = payload?.message ?? "Unable to create property.";
+      setError(message);
+      showToast(message, "error");
       return;
     }
 
+    event.currentTarget.reset();
+    showToast("Property created successfully.");
     setOpen(false);
     router.refresh();
   }

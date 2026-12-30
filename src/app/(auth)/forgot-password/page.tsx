@@ -4,11 +4,13 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useToast } from "@/components/ui/toast";
 
 export default function ForgotPasswordPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,10 +28,14 @@ export default function ForgotPasswordPage() {
     setLoading(false);
     const payload = await response?.json().catch(() => null);
     if (!response?.ok) {
-      setError(payload?.message ?? "Unable to send the reset link.");
+      const message = payload?.message ?? "Unable to send the reset link.";
+      setError(message);
+      showToast(message, "error");
       return;
     }
     setMessage(payload.message);
+    showToast("Password reset link sent.");
+    event.currentTarget.reset();
   }
 
   return (

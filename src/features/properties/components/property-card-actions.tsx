@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useToast } from "@/components/ui/toast";
 
 type PropertyCardActionsProps = {
   propertyId: string;
@@ -18,15 +19,24 @@ export function PropertyCardActions({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
 
   async function setStatus(nextStatus: "ACTIVE" | "UNDER_CONSTRUCTION") {
     setLoading(true);
-    await fetch(`/api/properties/${propertyId}`, {
+    const response = await fetch(`/api/properties/${propertyId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: nextStatus }),
       cache: "no-store",
     });
+    const payload = await response.json().catch(() => null) as { message?: string } | null;
+    if (!response.ok) {
+      showToast(payload?.message ?? "Unable to update property status.", "error");
+      setLoading(false);
+      setOpen(false);
+      return;
+    }
+    showToast(nextStatus === "ACTIVE" ? "Property set to Active." : "Property set to Under Construction.");
     setLoading(false);
     setOpen(false);
     router.refresh();
@@ -34,10 +44,18 @@ export function PropertyCardActions({
 
   async function archiveProperty() {
     setLoading(true);
-    await fetch(`/api/properties/${propertyId}`, {
+    const response = await fetch(`/api/properties/${propertyId}`, {
       method: "DELETE",
       cache: "no-store",
     });
+    const payload = await response.json().catch(() => null) as { message?: string } | null;
+    if (!response.ok) {
+      showToast(payload?.message ?? "Unable to archive property.", "error");
+      setLoading(false);
+      setOpen(false);
+      return;
+    }
+    showToast("Property archived successfully.");
     setLoading(false);
     setOpen(false);
     router.refresh();

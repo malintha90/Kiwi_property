@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { postJson, type ApiErrorPayload } from "@/lib/utils/http";
+import { useToast } from "@/components/ui/toast";
 
 export default function LoginPage() {
   const [error, setError] = useState("");
@@ -16,6 +17,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
+  const { showToast } = useToast();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,10 +35,13 @@ export default function LoginPage() {
 
     setLoading(false);
     if (!response?.ok) {
-      setError(payload?.message ?? "Unable to sign in. Please try again.");
+      const message = payload?.message ?? "Unable to sign in. Please try again.";
+      setError(message);
+      showToast(message, "error");
       return;
     }
 
+    showToast("Signed in successfully.");
     router.push("/dashboard");
   }
 
