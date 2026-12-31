@@ -6,6 +6,7 @@ import {
   SidebarNavigation,
   type NavigationItem,
 } from "@/components/layout/sidebar-navigation";
+import { prisma } from "@/lib/prisma";
 
 export const instant = false;
 
@@ -16,7 +17,6 @@ const landlordNav: readonly NavigationItem[] = [
   ["Tenancies", "/landlord/tenancies", "▤"],
   ["Rent & Payments", "/landlord/rent", "$"],
   ["Maintenance", "/landlord/maintenance", "⌁"],
-  ["Contractors", "/landlord/contractors", "♙"],
   ["Advertising", "/landlord/advertising", "▣"],
   ["Inspections", "/landlord/inspections", "▣"],
   ["Expenses", "/landlord/expenses", "◫"],
@@ -34,18 +34,25 @@ const tenantNav: readonly NavigationItem[] = [
 ];
 
 const contractorNav: readonly NavigationItem[] = [
-  ["Dashboard", "/contractor/dashboard", "⌂"],
-  ["Invitations", "/contractor/invitations", "♙"],
+  ["Dashboard", "/dashboard", "⌂"],
+  ["Invitations", "/contractor/jobs", "♙"],
   ["Jobs", "/contractor/jobs", "⌁"],
-  ["Quotes", "/contractor/quotes", "$"],
-  ["Invoices", "/contractor/invoices", "$"],
-  ["Availability", "/contractor/availability", "▣"],
-  ["Profile", "/contractor/profile", "♙"],
+  ["Quotes", "/contractor/jobs", "$"],
+  ["Invoices", "/contractor/jobs", "$"],
+  ["Profile", "/dashboard", "♙"],
 ];
 
 export default async function PortalLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const profile = await getCurrentUserProfile();
   const role = profile.role;
+  const unreadNotifications = profile.organisationId
+    ? await prisma.notification.count({
+        where: {
+          organisationId: profile.organisationId,
+          readAt: null,
+        },
+      })
+    : 0;
   const initials = getInitials(profile.displayName);
   const roleLabel =
     role === "LANDLORD"
@@ -82,7 +89,7 @@ export default async function PortalLayout({ children }: Readonly<{ children: Re
           <button className="grid size-9 place-items-center rounded-lg border border-slate-200 lg:hidden" aria-label="Open menu">☰</button>
           <div className="hidden lg:block" />
           <div className="flex items-center gap-4">
-            <button className="relative grid size-9 place-items-center rounded-full hover:bg-slate-100" aria-label="Notifications">♧<span className="absolute right-1 top-1 size-2 rounded-full bg-red-500" /></button>
+            <button className="relative grid size-9 place-items-center rounded-full hover:bg-slate-100" aria-label={`${unreadNotifications} unread notifications`}>♧{unreadNotifications > 0 && <span className="absolute right-0 top-0 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">{unreadNotifications}</span>}</button>
             <div className="flex items-center gap-2">
               <div className="grid size-9 place-items-center rounded-full bg-[#6255cc] text-xs font-bold text-white">{initials}</div>
               <div className="hidden text-right sm:block"><p className="text-xs font-bold text-slate-800">{profile.displayName}</p><p className="text-[11px] text-slate-500">{roleLabel}</p></div>

@@ -41,7 +41,11 @@ export async function register(request: NextRequest) {
       password: input.password,
       options: {
         emailRedirectTo: `${appUrl}/auth/callback?next=/dashboard`,
-        data: { displayName: input.displayName, accountType: input.accountType },
+        data: {
+          displayName: input.displayName,
+          accountType: input.accountType,
+          categories: input.categories,
+        },
       },
     });
 
@@ -85,6 +89,7 @@ export async function register(request: NextRequest) {
               organisationId: organisation.id,
               userId: user.id,
               role: input.accountType,
+              categories: input.accountType === "CONTRACTOR" ? input.categories : [],
             },
           });
 

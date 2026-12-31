@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Div } from "@/components/ui/div";
 import { getDashboardData } from "@/server/dashboard/get-dashboard-data";
+import { getContractorJobs } from "@/server/maintenance/contractor-workflow";
+import { getLandlordMaintenanceWorkflow } from "@/server/maintenance/contractor-workflow";
 
 export const instant = false;
 
@@ -24,20 +26,25 @@ export default async function DashboardPage() {
   }
 
   if (isContractor) {
+    const jobs = await getContractorJobs();
+    const openQuotes = jobs.filter((job) => job.quotes.length === 0).length;
+    const activeJobs = jobs.filter((job) => job.quotes.some((quote) => quote.status === "ACCEPTED") && job.completions.length === 0).length;
+    const invoicesAwaitingReview = jobs.filter((job) => job.invoices.length > 0 && job.invoices.some((invoice) => invoice.status !== "PAID")).length;
     return (
       <div className="p-4 lg:p-8">
         <h1 className="text-2xl font-bold text-slate-900">Contractor Dashboard</h1>
         <p className="mt-1 text-sm text-slate-500">Your assigned work and invoicing overview</p>
         <section className="mt-6 grid gap-4 md:grid-cols-3">
-          <Card className="p-5"><h2 className="font-bold">3</h2><p className="mt-1 text-sm text-slate-500">Open invitations</p></Card>
-          <Card className="p-5"><h2 className="font-bold">2</h2><p className="mt-1 text-sm text-slate-500">Active jobs</p></Card>
-          <Card className="p-5"><h2 className="font-bold">1</h2><p className="mt-1 text-sm text-slate-500">Invoice awaiting review</p></Card>
+          <Card className="p-5"><h2 className="font-bold">{openQuotes}</h2><p className="mt-1 text-sm text-slate-500">Open quotation opportunities</p></Card>
+          <Card className="p-5"><h2 className="font-bold">{activeJobs}</h2><p className="mt-1 text-sm text-slate-500">Active jobs</p></Card>
+          <Card className="p-5"><h2 className="font-bold">{invoicesAwaitingReview}</h2><p className="mt-1 text-sm text-slate-500">Invoices awaiting review</p></Card>
         </section>
       </div>
     );
   }
 
   if (dashboard.kind !== "LANDLORD") return null;
+  const maintenanceWorkflow = await getLandlordMaintenanceWorkflow();
 
   const metrics = [
     [String(dashboard.totalProperties), "Total Properties", "bg-[#edf2ff]", "⌂", "text-[#4f46e5]"],
@@ -91,7 +98,9 @@ export default async function DashboardPage() {
           <div className="mt-4 space-y-2">
             {[
               ["!", "3 overdue rent payments", "/rent", "#ef4444"],
-              ["♧", "4 open maintenance requests", "/maintenance", "#2563eb"],
+              ["♧", `${maintenanceWorkflow.filter((request) => request.status === "REPORTED" || request.status === "TRIAGE").length} open maintenance requests`, "/maintenance", "#2563eb"],
+              ["$", `${maintenanceWorkflow.filter((request) => request.quotes.some((quote) => quote.status === "PENDING")).length} requests awaiting quotation decisions`, "/maintenance", "#16a34a"],
+              ["✓", `${maintenanceWorkflow.filter((request) => request.completions.some((completion) => completion.status === "SUBMITTED")).length} jobs awaiting completion approval`, "/maintenance", "#9333ea"],
               ["▣", "7 upcoming inspections", "/inspections", "#9333ea"],
               ["▱", "1 tenancy ending this month", "/tenancies", "#4f46e5"],
             ].map(([icon, text, href, color]) => (

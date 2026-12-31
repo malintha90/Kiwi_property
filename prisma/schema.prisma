@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
@@ -97,31 +97,65 @@ enum ContractorStatus {
   INACTIVE
 }
 
+enum QuoteStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum CompletionStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  PAID
+  VOID
+}
+
+enum NotificationType {
+  QUOTE_RECEIVED
+  QUOTE_ACCEPTED
+  QUOTE_REJECTED
+  JOB_COMPLETION_SUBMITTED
+  JOB_COMPLETED
+  INVOICE_PAID
+}
+
 model User {
-  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  authId         String              @unique @map("auth_id") @db.Uuid
-  email          String              @unique
-  displayName    String?             @map("display_name")
-  status         OrganisationStatus  @default(ACTIVE)
-  createdAt      DateTime            @default(now()) @map("created_at")
-  updatedAt      DateTime            @updatedAt @map("updated_at")
-  memberships    OrganisationMember[]
-  auditLogs      AuditLog[]          @relation("AuditActor")
-  createdProperties Property[]       @relation("PropertyCreator")
+  id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authId            String               @unique @map("auth_id") @db.Uuid
+  email             String               @unique
+  displayName       String?              @map("display_name")
+  status            OrganisationStatus   @default(ACTIVE)
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+  memberships       OrganisationMember[]
+  auditLogs         AuditLog[]           @relation("AuditActor")
+  createdProperties Property[]           @relation("PropertyCreator")
 
   @@map("users")
 }
 
 model Organisation {
-  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name        String
-  slug        String              @unique
-  status      OrganisationStatus  @default(ACTIVE)
-  createdAt   DateTime            @default(now()) @map("created_at")
-  updatedAt   DateTime            @updatedAt @map("updated_at")
-  members     OrganisationMember[]
-  auditLogs   AuditLog[]
-  properties  Property[]
+  id                       String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                     String
+  slug                     String               @unique
+  status                   OrganisationStatus   @default(ACTIVE)
+  createdAt                DateTime             @default(now()) @map("created_at")
+  updatedAt                DateTime             @updatedAt @map("updated_at")
+  members                  OrganisationMember[]
+  auditLogs                AuditLog[]
+  properties               Property[]
+  maintenanceQuotes        MaintenanceQuote[]
+  maintenanceNotifications Notification[]
+  contractorInvoices       MaintenanceInvoice[] @relation("ContractorInvoiceOrganisation")
+  landlordInvoices         MaintenanceInvoice[] @relation("LandlordInvoiceOrganisation")
 
   @@index([status])
   @@map("organisations")
@@ -132,6 +166,7 @@ model OrganisationMember {
   organisationId String           @map("organisation_id") @db.Uuid
   userId         String           @map("user_id") @db.Uuid
   role           OrganisationRole
+  categories     String[]         @default([]) @map("categories")
   active         Boolean          @default(true)
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
@@ -144,15 +179,15 @@ model OrganisationMember {
 }
 
 model AuditLog {
-  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organisationId String?      @map("organisation_id") @db.Uuid
-  actorId        String?      @map("actor_id") @db.Uuid
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String?       @map("organisation_id") @db.Uuid
+  actorId        String?       @map("actor_id") @db.Uuid
   action         String
   outcome        AuditOutcome
   metadata       Json?
-  ipAddress      String?      @map("ip_address")
-  userAgent      String?      @map("user_agent")
-  createdAt      DateTime     @default(now()) @map("created_at")
+  ipAddress      String?       @map("ip_address")
+  userAgent      String?       @map("user_agent")
+  createdAt      DateTime      @default(now()) @map("created_at")
   organisation   Organisation? @relation(fields: [organisationId], references: [id], onDelete: SetNull)
   actor          User?         @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
 
@@ -163,35 +198,35 @@ model AuditLog {
 }
 
 model Property {
-  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organisationId     String         @map("organisation_id") @db.Uuid
-  createdById        String         @map("created_by") @db.Uuid
-  name               String
-  addressLine1       String         @map("address_line1")
-  addressLine2       String?        @map("address_line2")
-  suburb             String
-  city               String
-  postcode           String
-  propertyType       PropertyType   @map("property_type")
-  status             PropertyStatus @default(ACTIVE)
-  description        String?
-  bedrooms           Int            @default(0)
-  bathrooms          Int            @default(0)
-  parkingSpaces      Int            @default(0) @map("parking_spaces")
-  features           String[]       @default([])
-  ownerReference     String?        @map("owner_reference")
-  photoUrl           String?        @map("photo_url")
-  weeklyRentCents    Int            @default(0) @map("weekly_rent_cents")
-  availableDate      DateTime?      @map("available_date")
-  createdAt          DateTime       @default(now()) @map("created_at")
-  updatedAt          DateTime       @updatedAt @map("updated_at")
-  archivedAt         DateTime?      @map("archived_at")
-  organisation       Organisation   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
-  createdBy          User           @relation("PropertyCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  units              Unit[]
-  tenancies          Tenancy[]
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId      String               @map("organisation_id") @db.Uuid
+  createdById         String               @map("created_by") @db.Uuid
+  name                String
+  addressLine1        String               @map("address_line1")
+  addressLine2        String?              @map("address_line2")
+  suburb              String
+  city                String
+  postcode            String
+  propertyType        PropertyType         @map("property_type")
+  status              PropertyStatus       @default(ACTIVE)
+  description         String?
+  bedrooms            Int                  @default(0)
+  bathrooms           Int                  @default(0)
+  parkingSpaces       Int                  @default(0) @map("parking_spaces")
+  features            String[]             @default([])
+  ownerReference      String?              @map("owner_reference")
+  photoUrl            String?              @map("photo_url")
+  weeklyRentCents     Int                  @default(0) @map("weekly_rent_cents")
+  availableDate       DateTime?            @map("available_date")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  archivedAt          DateTime?            @map("archived_at")
+  organisation        Organisation         @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  createdBy           User                 @relation("PropertyCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  units               Unit[]
+  tenancies           Tenancy[]
   maintenanceRequests MaintenanceRequest[]
-  documents          PropertyDocument[]
+  documents           PropertyDocument[]
 
   @@index([organisationId, status])
   @@index([organisationId, suburb])
@@ -200,20 +235,20 @@ model Property {
 }
 
 model Unit {
-  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  propertyId     String         @map("property_id") @db.Uuid
-  organisationId String         @map("organisation_id") @db.Uuid
-  name           String
-  description    String?
-  status         PropertyStatus @default(VACANT)
-  bedrooms       Int            @default(0)
-  bathrooms      Int            @default(0)
-  parkingSpaces  Int            @default(0) @map("parking_spaces")
-  weeklyRentCents Int           @default(0) @map("weekly_rent_cents")
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
-  property       Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  tenancies      Tenancy[]
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId      String         @map("property_id") @db.Uuid
+  organisationId  String         @map("organisation_id") @db.Uuid
+  name            String
+  description     String?
+  status          PropertyStatus @default(VACANT)
+  bedrooms        Int            @default(0)
+  bathrooms       Int            @default(0)
+  parkingSpaces   Int            @default(0) @map("parking_spaces")
+  weeklyRentCents Int            @default(0) @map("weekly_rent_cents")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  property        Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenancies       Tenancy[]
 
   @@index([organisationId, status])
   @@index([propertyId])
@@ -221,15 +256,15 @@ model Unit {
 }
 
 model Tenant {
-  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organisationId String       @map("organisation_id") @db.Uuid
-  firstName      String       @map("first_name")
-  lastName       String       @map("last_name")
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String          @map("organisation_id") @db.Uuid
+  firstName      String          @map("first_name")
+  lastName       String          @map("last_name")
   email          String
   phone          String?
-  status         TenantStatus @default(ACTIVE)
-  createdAt      DateTime     @default(now()) @map("created_at")
-  updatedAt      DateTime     @updatedAt @map("updated_at")
+  status         TenantStatus    @default(ACTIVE)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
   tenancies      TenancyTenant[]
 
   @@unique([organisationId, email])
@@ -238,23 +273,23 @@ model Tenant {
 }
 
 model Tenancy {
-  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organisationId String        @map("organisation_id") @db.Uuid
-  propertyId     String        @map("property_id") @db.Uuid
-  unitId         String?       @map("unit_id") @db.Uuid
-  status         TenancyStatus @default(ACTIVE)
-  startDate      DateTime      @map("start_date")
-  endDate        DateTime?     @map("end_date")
-  rentCents      Int           @map("rent_cents")
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String          @map("organisation_id") @db.Uuid
+  propertyId     String          @map("property_id") @db.Uuid
+  unitId         String?         @map("unit_id") @db.Uuid
+  status         TenancyStatus   @default(ACTIVE)
+  startDate      DateTime        @map("start_date")
+  endDate        DateTime?       @map("end_date")
+  rentCents      Int             @map("rent_cents")
   frequency      RentFrequency
-  bondCents      Int           @default(0) @map("bond_cents")
-  agreementUrl   String?       @map("agreement_url")
-  createdAt      DateTime      @default(now()) @map("created_at")
-  updatedAt      DateTime      @updatedAt @map("updated_at")
+  bondCents      Int             @default(0) @map("bond_cents")
+  agreementUrl   String?         @map("agreement_url")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
   parties        TenancyTenant[]
   rentCharges    RentCharge[]
-  property       Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  unit           Unit?         @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  property       Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit           Unit?           @relation(fields: [unitId], references: [id], onDelete: SetNull)
 
   @@index([organisationId, propertyId, status])
   @@index([organisationId, unitId])
@@ -262,12 +297,12 @@ model Tenancy {
 }
 
 model TenancyTenant {
-  tenancyId String @map("tenancy_id") @db.Uuid
-  tenantId  String @map("tenant_id") @db.Uuid
-  isPrimary Boolean @default(false) @map("is_primary")
+  tenancyId String   @map("tenancy_id") @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  isPrimary Boolean  @default(false) @map("is_primary")
   createdAt DateTime @default(now()) @map("created_at")
-  tenancy   Tenancy @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
-  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenancy   Tenancy  @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@id([tenancyId, tenantId])
   @@index([tenantId])
@@ -275,17 +310,17 @@ model TenancyTenant {
 }
 
 model RentCharge {
-  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organisationId String          @map("organisation_id") @db.Uuid
-  tenancyId      String          @map("tenancy_id") @db.Uuid
-  dueDate        DateTime        @map("due_date")
-  amountCents    Int             @map("amount_cents")
-  paidCents      Int             @default(0) @map("paid_cents")
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String           @map("organisation_id") @db.Uuid
+  tenancyId      String           @map("tenancy_id") @db.Uuid
+  dueDate        DateTime         @map("due_date")
+  amountCents    Int              @map("amount_cents")
+  paidCents      Int              @default(0) @map("paid_cents")
   status         RentChargeStatus @default(DUE)
   description    String?
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
-  tenancy        Tenancy         @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  tenancy        Tenancy          @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
 
   @@index([organisationId, tenancyId, dueDate])
   @@index([organisationId, status])
@@ -293,37 +328,136 @@ model RentCharge {
 }
 
 model MaintenanceRequest {
-  id             String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organisationId String                  @map("organisation_id") @db.Uuid
-  propertyId     String                  @map("property_id") @db.Uuid
-  unitId         String?                 @map("unit_id") @db.Uuid
-  tenantId       String?                 @map("tenant_id") @db.Uuid
+  id             String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String                   @map("organisation_id") @db.Uuid
+  propertyId     String                   @map("property_id") @db.Uuid
+  unitId         String?                  @map("unit_id") @db.Uuid
+  tenantId       String?                  @map("tenant_id") @db.Uuid
   category       String
-  urgency        MaintenanceUrgency      @default(MEDIUM)
+  urgency        MaintenanceUrgency       @default(MEDIUM)
   status         MaintenanceRequestStatus @default(REPORTED)
   description    String
-  accessNotes    String?                 @map("access_notes")
-  createdAt      DateTime                @default(now()) @map("created_at")
-  updatedAt      DateTime                @updatedAt @map("updated_at")
-  property       Property                @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  accessNotes    String?                  @map("access_notes")
+  imageUrls      String[]                 @default([]) @map("image_urls")
+  createdAt      DateTime                 @default(now()) @map("created_at")
+  updatedAt      DateTime                 @updatedAt @map("updated_at")
+  property       Property                 @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  quotes         MaintenanceQuote[]
+  completions    MaintenanceCompletion[]
+  invoices       MaintenanceInvoice[]
 
   @@index([organisationId, propertyId, status])
   @@index([organisationId, urgency])
   @@map("maintenance_requests")
 }
 
+model MaintenanceQuote {
+  id                       String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  maintenanceRequestId     String                  @map("maintenance_request_id") @db.Uuid
+  contractorOrganisationId String                  @map("contractor_organisation_id") @db.Uuid
+  contractorUserId         String                  @map("contractor_user_id") @db.Uuid
+  amountCents              Int                     @map("amount_cents")
+  gstCents                 Int                     @default(0) @map("gst_cents")
+  description              String
+  estimatedStartAt         DateTime?               @map("estimated_start_at")
+  estimatedDuration        String?                 @map("estimated_duration")
+  quoteFileStoragePath     String?                 @map("quote_file_storage_path")
+  quoteFileUrl             String?                 @map("quote_file_url")
+  quoteFileName            String?                 @map("quote_file_name")
+  status                   QuoteStatus             @default(PENDING)
+  createdAt                DateTime                @default(now()) @map("created_at")
+  updatedAt                DateTime                @updatedAt @map("updated_at")
+  maintenanceRequest       MaintenanceRequest      @relation(fields: [maintenanceRequestId], references: [id], onDelete: Cascade)
+  contractorOrganisation   Organisation            @relation(fields: [contractorOrganisationId], references: [id], onDelete: Cascade)
+  completions              MaintenanceCompletion[]
+  invoices                 MaintenanceInvoice[]
+
+  @@unique([maintenanceRequestId, contractorOrganisationId])
+  @@index([contractorOrganisationId, status])
+  @@index([maintenanceRequestId, status])
+  @@map("maintenance_quotes")
+}
+
+model MaintenanceCompletion {
+  id                       String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  maintenanceRequestId     String             @map("maintenance_request_id") @db.Uuid
+  quoteId                  String             @map("quote_id") @db.Uuid
+  contractorOrganisationId String             @map("contractor_organisation_id") @db.Uuid
+  description              String
+  completedAt              DateTime           @map("completed_at")
+  imageUrls                String[]           @default([]) @map("image_urls")
+  invoiceFileUrl           String?            @map("invoice_file_url")
+  invoiceNumber            String?            @map("invoice_number")
+  status                   CompletionStatus   @default(SUBMITTED)
+  createdAt                DateTime           @default(now()) @map("created_at")
+  updatedAt                DateTime           @updatedAt @map("updated_at")
+  maintenanceRequest       MaintenanceRequest @relation(fields: [maintenanceRequestId], references: [id], onDelete: Cascade)
+  quote                    MaintenanceQuote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@unique([maintenanceRequestId, quoteId])
+  @@index([contractorOrganisationId, status])
+  @@map("maintenance_completions")
+}
+
+model MaintenanceInvoice {
+  id                       String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  maintenanceRequestId     String             @map("maintenance_request_id") @db.Uuid
+  quoteId                  String             @map("quote_id") @db.Uuid
+  landlordOrganisationId   String             @map("landlord_organisation_id") @db.Uuid
+  contractorOrganisationId String             @map("contractor_organisation_id") @db.Uuid
+  invoiceNumber            String             @map("invoice_number")
+  invoiceFileUrl           String?            @map("invoice_file_url")
+  lineItems                Json               @default("[]") @map("line_items")
+  subtotalCents            Int                @map("subtotal_cents")
+  gstCents                 Int                @default(0) @map("gst_cents")
+  totalCents               Int                @map("total_cents")
+  status                   InvoiceStatus      @default(DRAFT)
+  receiptUrl               String?            @map("receipt_url")
+  paidAmountCents          Int                @default(0) @map("paid_amount_cents")
+  paidAt                   DateTime?          @map("paid_at")
+  createdAt                DateTime           @default(now()) @map("created_at")
+  updatedAt                DateTime           @updatedAt @map("updated_at")
+  maintenanceRequest       MaintenanceRequest @relation(fields: [maintenanceRequestId], references: [id], onDelete: Cascade)
+  quote                    MaintenanceQuote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  landlordOrganisation     Organisation       @relation("LandlordInvoiceOrganisation", fields: [landlordOrganisationId], references: [id], onDelete: Cascade)
+  contractorOrganisation   Organisation       @relation("ContractorInvoiceOrganisation", fields: [contractorOrganisationId], references: [id], onDelete: Cascade)
+
+  @@unique([maintenanceRequestId, quoteId])
+  @@index([landlordOrganisationId, status])
+  @@index([contractorOrganisationId, status])
+  @@map("maintenance_invoices")
+}
+
+model Notification {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId  String           @map("organisation_id") @db.Uuid
+  recipientUserId String?          @map("recipient_user_id") @db.Uuid
+  type            NotificationType
+  title           String
+  message         String
+  link            String?
+  readAt          DateTime?        @map("read_at")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  organisation    Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, readAt, createdAt])
+  @@index([recipientUserId, readAt])
+  @@map("notifications")
+}
+
 model Contractor {
-  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organisationId String          @map("organisation_id") @db.Uuid
-  businessName   String          @map("business_name")
-  contactName    String?         @map("contact_name")
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String           @map("organisation_id") @db.Uuid
+  businessName   String           @map("business_name")
+  contactName    String?          @map("contact_name")
   email          String?
   phone          String?
   nzbn           String?
-  gstRegistered  Boolean         @default(false) @map("gst_registered")
+  categories     String[]         @default([]) @map("categories")
+  gstRegistered  Boolean          @default(false) @map("gst_registered")
   status         ContractorStatus @default(INVITED)
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
 
   @@index([organisationId, status])
   @@index([organisationId, businessName])

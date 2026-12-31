@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { createClient } from "@supabase/supabase-js";
 import { Card } from "@/components/ui/card";
 import { PropertyDetailTabs } from "@/features/properties/components/property-detail-tabs";
 import { getPropertyDetail } from "@/server/properties/property-detail-service";
@@ -23,13 +24,54 @@ export default async function PropertyDetailPage({
   } catch {
     notFound();
   }
-  const { property, tenants, contractors, activity } = detail;
+  const { property, tenants, activity } = detail;
+  const maintenanceWithImages = await Promise.all(
+    property.maintenanceRequests.map(async (request) => {
+      let imageUrls: string[] = [];
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (supabaseUrl && serviceRoleKey && serviceRoleKey !== "your_supabase_service_role_key") {
+        const storage = createClient(supabaseUrl, serviceRoleKey);
+        await Promise.all(
+          request.quotes.map(async (quote) => {
+            if (!quote.quoteFileStoragePath) return;
+            const signed = await storage.storage
+              .from("property-documents")
+              .createSignedUrl(quote.quoteFileStoragePath, 60 * 60);
+            quote.quoteFileUrl = signed.data?.signedUrl ?? null;
+          }),
+        );
+        const signedUrls = await Promise.all(
+          request.imageUrls.map((storagePath) =>
+            storage.storage
+              .from("property-documents")
+              .createSignedUrl(storagePath, 60 * 60)
+              .then(({ data }) => data?.signedUrl ?? null),
+          ),
+        );
+        imageUrls = signedUrls.filter((url): url is string => Boolean(url));
+        await Promise.all(
+          request.completions.map(async (completion) => {
+            const completionSignedUrls = await Promise.all(
+              completion.imageUrls.map((storagePath) =>
+                storage.storage
+                  .from("property-documents")
+                  .createSignedUrl(storagePath, 60 * 60)
+                  .then(({ data }) => data?.signedUrl ?? null),
+              ),
+            );
+            completion.imageUrls = completionSignedUrls.filter((url): url is string => Boolean(url));
+          }),
+        );
+      }
+      return { ...request, imageUrls };
+    }),
+  );
   const tabs = [
     ["overview", "Overview"],
     ["tenants-tenancies", "Tenants & tenancies"],
     ["rent-payments", "Rent & payments"],
     ["maintenance", "Maintenance"],
-    ["contractors", "Contractors"],
     ["documents", "Documents"],
     ["activity", "Activity"],
   ] as const;
@@ -193,22 +235,49 @@ export default async function PropertyDetailPage({
               status: charge.status,
             })),
           }))}
-          maintenance={property.maintenanceRequests.map((request) => ({
+          maintenance={maintenanceWithImages.map((request) => ({
             id: request.id,
             category: request.category,
             urgency: request.urgency,
             status: request.status,
             description: request.description,
             accessNotes: request.accessNotes,
+            imageUrls: request.imageUrls,
+            quotes: request.quotes.map((quote) => ({
+              id: quote.id,
+              contractorOrganisation: quote.contractorOrganisation,
+              amountCents: quote.amountCents,
+              gstCents: quote.gstCents,
+              description: quote.description,
+              estimatedStartAt: quote.estimatedStartAt?.toISOString() ?? null,
+              estimatedDuration: quote.estimatedDuration,
+              status: quote.status,
+              quoteFileStoragePath: quote.quoteFileStoragePath,
+              quoteFileUrl: quote.quoteFileUrl,
+              quoteFileName: quote.quoteFileName,
+              createdAt: quote.createdAt.toISOString(),
+            })),
+            completions: request.completions.map((completion) => ({
+              id: completion.id,
+              description: completion.description,
+              completedAt: completion.completedAt.toISOString(),
+              imageUrls: completion.imageUrls,
+              invoiceFileUrl: completion.invoiceFileUrl,
+              invoiceNumber: completion.invoiceNumber,
+              status: completion.status,
+            })),
+            invoices: request.invoices.map((invoice) => ({
+              id: invoice.id,
+              invoiceNumber: invoice.invoiceNumber,
+              invoiceFileUrl: invoice.invoiceFileUrl,
+              subtotalCents: invoice.subtotalCents,
+              gstCents: invoice.gstCents,
+              totalCents: invoice.totalCents,
+              status: invoice.status,
+              receiptUrl: invoice.receiptUrl,
+              paidAmountCents: invoice.paidAmountCents,
+            })),
             createdAt: request.createdAt.toISOString(),
-          }))}
-          contractors={contractors.map((contractor) => ({
-            id: contractor.id,
-            businessName: contractor.businessName,
-            contactName: contractor.contactName,
-            email: contractor.email,
-            phone: contractor.phone,
-            status: contractor.status,
           }))}
           documents={property.documents.map((document) => ({
             id: document.id,

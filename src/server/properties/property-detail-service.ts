@@ -43,6 +43,18 @@ export async function getPropertyDetail(propertyId: string) {
         orderBy: { startDate: "desc" },
       },
       maintenanceRequests: {
+        include: {
+          quotes: {
+            include: {
+              contractorOrganisation: {
+                select: { id: true, name: true },
+              },
+            },
+            orderBy: { createdAt: "desc" },
+          },
+          completions: { orderBy: { createdAt: "desc" } },
+          invoices: { orderBy: { createdAt: "desc" } },
+        },
         orderBy: { createdAt: "desc" },
         take: 50,
       },
@@ -326,6 +338,7 @@ export async function createMaintenance(propertyId: string, input: unknown) {
       urgency: data.urgency,
       description: data.description,
       accessNotes: data.accessNotes || null,
+      imageUrls: data.imageUrls,
       status: "REPORTED",
     },
   });
@@ -351,6 +364,7 @@ export async function createContractor(propertyId: string, input: unknown) {
     data: {
       organisationId: profile.organisationId!,
       businessName: data.businessName,
+      categories: data.categories,
       contactName: data.contactName || null,
       email: data.email || null,
       phone: data.phone || null,
