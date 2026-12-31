@@ -70,7 +70,7 @@ export function PropertyCardActions({
         aria-label={`More actions for ${propertyName}`}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="grid size-8 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        className="grid size-8 cursor-pointer place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
       >
         ⋮
       </button>
@@ -86,7 +86,7 @@ export function PropertyCardActions({
             type="button"
             disabled={loading || occupied}
             onClick={() => setStatus("ACTIVE")}
-            className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
+            className="block w-full cursor-pointer px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
           >
             Set Active
           </button>
@@ -94,7 +94,7 @@ export function PropertyCardActions({
             type="button"
             disabled={loading || occupied}
             onClick={() => setStatus("UNDER_CONSTRUCTION")}
-            className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
+            className="block w-full cursor-pointer px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
           >
             Set Under Construction
           </button>
@@ -107,7 +107,7 @@ export function PropertyCardActions({
             type="button"
             disabled={loading || occupied}
             onClick={archiveProperty}
-            className="block w-full border-t border-slate-100 px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-slate-300"
+            className="block w-full cursor-pointer border-t border-slate-100 px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-slate-300"
           >
             Archive property
           </button>

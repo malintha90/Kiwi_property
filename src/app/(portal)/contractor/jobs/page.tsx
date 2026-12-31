@@ -40,7 +40,15 @@ export default async function ContractorJobsPage() {
       imageUrls,
       createdAt: job.createdAt.toISOString(),
       property: job.property,
-      quoteStatus: job.quotes[0]?.status ?? null,
+      quoteStatus:
+        job.quotes[0]?.status === "ACCEPTED"
+          ? "ACCEPTED"
+          : job.quotes[0]?.status === "REJECTED"
+            ? "REJECTED"
+            : job.status === "JOB_CREATED" || job.status === "COMPLETED"
+              ? "REJECTED"
+              : job.quotes[0]?.status ?? null,
+      jobStatus: job.status,
     };
   }));
 

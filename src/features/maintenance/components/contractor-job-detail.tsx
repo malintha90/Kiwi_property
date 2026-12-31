@@ -205,11 +205,19 @@ export function ContractorJobDetail({ job }: { job: Job }) {
                 Quotation document
                 <input type="file" name="quoteFile" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" className="mt-2 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               </label>
-              <Button type="submit" disabled={loading}>Send quotation</Button>
+              <Button type="submit" loading={loading} loadingText="Sending quotation...">Send quotation</Button>
             </form>
           </Card>
         ) : (
-          <Card className="p-5">
+          <Card
+            className={`p-5 ${
+              ownQuote.status === "ACCEPTED"
+                ? "border-green-300 bg-green-50"
+                : ownQuote.status === "REJECTED" || job.status === "JOB_CREATED" || job.status === "COMPLETED"
+                  ? "border-red-200 bg-red-50"
+                  : ""
+            }`}
+          >
             <h2 className="font-bold text-slate-900">Your quotation</h2>
             <p className="mt-3 text-lg font-bold">${((ownQuote.amountCents + ownQuote.gstCents) / 100).toFixed(2)} NZD</p>
             <p className="mt-2 text-sm text-slate-600">{ownQuote.description}</p>
@@ -218,7 +226,21 @@ export function ContractorJobDetail({ job }: { job: Job }) {
             {ownQuote.quoteFileUrl && (
               <a href={ownQuote.quoteFileUrl} target="_blank" rel="noopener noreferrer" className="mt-2 block text-xs font-semibold text-[#4f46e5]">Download quotation document</a>
             )}
-            <p className={`mt-4 rounded-lg px-3 py-2 text-sm font-bold ${ownQuote.status === "ACCEPTED" ? "bg-green-50 text-green-700" : ownQuote.status === "REJECTED" ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-700"}`}>Status: {ownQuote.status}</p>
+            <span
+              className={`mt-4 inline-flex rounded-full px-3 py-1.5 text-xs font-bold ${
+                ownQuote.status === "ACCEPTED"
+                  ? "bg-green-600 text-white"
+                  : ownQuote.status === "REJECTED" || job.status === "JOB_CREATED" || job.status === "COMPLETED"
+                    ? "bg-red-600 text-white"
+                    : "bg-amber-100 text-amber-700"
+              }`}
+            >
+              {ownQuote.status === "ACCEPTED"
+                ? "QUOTATION ACCEPTED"
+                : ownQuote.status === "REJECTED" || job.status === "JOB_CREATED" || job.status === "COMPLETED"
+                  ? "QUOTATION CLOSED"
+                  : "QUOTATION PENDING"}
+            </span>
           </Card>
         )}
 
@@ -233,7 +255,7 @@ export function ContractorJobDetail({ job }: { job: Job }) {
                 <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple className="mt-2 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               </label>
               <textarea required name="description" placeholder="Work completed and details" rows={4} className="rounded-lg border border-slate-200 px-3 py-2" />
-              <Button type="submit" disabled={loading}>Submit completion</Button>
+              <Button type="submit" loading={loading} loadingText="Submitting completion...">Submit completion</Button>
             </form>
           </Card>
         )}

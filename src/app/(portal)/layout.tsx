@@ -7,6 +7,7 @@ import {
   type NavigationItem,
 } from "@/components/layout/sidebar-navigation";
 import { prisma } from "@/lib/prisma";
+import { MobileNavigation } from "@/components/layout/mobile-navigation";
 
 export const instant = false;
 
@@ -86,7 +87,7 @@ export default async function PortalLayout({ children }: Readonly<{ children: Re
       </aside>
       <header className="fixed left-0 right-0 top-0 z-20 h-[72px] border-b border-slate-200 bg-white lg:left-[210px]">
         <div className="flex h-full items-center justify-between px-5 lg:px-8">
-          <button className="grid size-9 place-items-center rounded-lg border border-slate-200 lg:hidden" aria-label="Open menu">☰</button>
+          <MobileNavigation items={nav} />
           <div className="hidden lg:block" />
           <div className="flex items-center gap-4">
             <button className="relative grid size-9 place-items-center rounded-full hover:bg-slate-100" aria-label={`${unreadNotifications} unread notifications`}>♧{unreadNotifications > 0 && <span className="absolute right-0 top-0 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">{unreadNotifications}</span>}</button>

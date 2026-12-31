@@ -5,7 +5,13 @@ import { usePathname } from "next/navigation";
 
 export type NavigationItem = readonly [label: string, href: string, icon: string];
 
-export function SidebarNavigation({ items }: { items: readonly NavigationItem[] }) {
+export function SidebarNavigation({
+  items,
+  onNavigate,
+}: {
+  items: readonly NavigationItem[];
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
 
   return (
@@ -17,6 +23,7 @@ export function SidebarNavigation({ items }: { items: readonly NavigationItem[] 
           <Link
             key={label}
             href={href}
+            onClick={onNavigate}
             aria-current={isActive ? "page" : undefined}
             className={`flex h-10 items-center rounded-md px-3 text-sm transition ${
               isActive

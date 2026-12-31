@@ -133,9 +133,7 @@ export function TenantSection({ propertyId, tenants }: TenantSectionProps) {
             <Button type="button" variant="secondary" onClick={cancelForm}>
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? "Adding..." : "Add tenant"}
-            </Button>
+            <Button type="submit" loading={loading} loadingText="Adding...">Add tenant</Button>
           </div>
         </form>
       ) : (
@@ -162,7 +160,7 @@ export function TenantSection({ propertyId, tenants }: TenantSectionProps) {
                     type="button"
                     disabled={loading}
                     onClick={() => removeTenant(tenant)}
-                    className="rounded-lg border border-red-200 px-2.5 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    className="cursor-pointer rounded-lg border border-red-200 px-2.5 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Remove
                   </button>

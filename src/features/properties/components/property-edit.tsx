@@ -94,7 +94,7 @@ export function PropertyEdit({ property }: PropertyEditProps) {
     <>
       <div className="flex gap-2">
         <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(true)}>Edit</Button>
-        <Button type="button" variant="ghost" size="sm" className="text-red-600" onClick={handleArchive} disabled={loading}>Archive</Button>
+        <Button type="button" variant="ghost" size="sm" className="text-red-600" onClick={handleArchive} loading={loading} loadingText="Archiving...">Archive</Button>
       </div>
       {open && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/35 p-4">
@@ -126,7 +126,7 @@ export function PropertyEdit({ property }: PropertyEditProps) {
               <textarea name="description" defaultValue={property.description ?? ""} rows={3} className="sm:col-span-2 rounded-lg border border-slate-200 px-3 py-2" placeholder="Description" />
               <div className="sm:col-span-2 flex justify-end gap-3">
                 <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={loading}>{loading ? "Saving..." : "Save changes"}</Button>
+                <Button type="submit" loading={loading} loadingText="Saving...">Save changes</Button>
               </div>
             </form>
           </Card>

@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
             Email
             <input required type="email" name="email" autoComplete="email" className="mt-2 h-12 w-full rounded-lg border border-slate-200 px-3" />
           </label>
-          <Button type="submit" className="w-full" disabled={loading}>{loading ? "Sending..." : "Send reset link"}</Button>
+          <Button type="submit" className="w-full" loading={loading} loadingText="Sending...">Send reset link</Button>
         </form>
         <p className="mt-5 text-center text-sm"><Link href="/login" className="font-semibold text-[#4f46e5]">Back to sign in</Link></p>
       </Card>

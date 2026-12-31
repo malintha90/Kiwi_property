@@ -3,6 +3,8 @@ import type { ButtonHTMLAttributes } from "react";
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost";
   size?: "sm" | "md";
+  loading?: boolean;
+  loadingText?: string;
 };
 
 const variants = {
@@ -21,13 +23,29 @@ export function Button({
   size = "md",
   className = "",
   type = "button",
+  loading = false,
+  loadingText,
+  disabled,
+  children,
   ...props
 }: ButtonProps) {
+  const isDisabled = disabled || loading;
+
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center rounded-lg font-semibold transition ${variants[variant]} ${sizes[size]} ${className}`}
+      disabled={isDisabled}
+      aria-busy={loading || undefined}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
-    />
+    >
+      {loading && (
+        <span
+          aria-hidden="true"
+          className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
+        />
+      )}
+      {loading ? (loadingText ?? "Loading...") : children}
+    </button>
   );
 }

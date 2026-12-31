@@ -99,7 +99,7 @@ export function PropertyForm() {
               <label className="sm:col-span-2 text-sm font-semibold">Description<textarea name="description" rows={3} className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2" /></label>
               <div className="sm:col-span-2 flex justify-end gap-3 pt-2">
                 <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={loading}>{loading ? "Creating..." : "Create property"}</Button>
+                <Button type="submit" loading={loading} loadingText="Creating...">Create property</Button>
               </div>
             </form>
           </Card>

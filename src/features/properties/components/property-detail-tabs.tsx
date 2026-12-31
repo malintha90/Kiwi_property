@@ -373,7 +373,7 @@ export function PropertyDetailTabs({
                 Tenancy agreement
                 <input type="file" name="agreementFile" accept=".pdf,.doc,.docx,image/jpeg,image/png" className="mt-2 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               </label>
-              <Button type="submit" disabled={loading}>Create tenancy</Button>
+              <Button type="submit" loading={loading} loadingText="Creating tenancy...">Create tenancy</Button>
             </form>
           </Card>
 
@@ -411,7 +411,7 @@ export function PropertyDetailTabs({
             </select>
             <input required type="datetime-local" name="dueDate" className="h-11 rounded-lg border border-slate-200 px-3" />
             <input required type="number" min="0.01" step="0.01" name="amountCents" placeholder="Amount (NZD)" className="h-11 rounded-lg border border-slate-200 px-3" />
-            <Button type="submit" disabled={loading}>Add charge</Button>
+            <Button type="submit" loading={loading} loadingText="Adding charge...">Add charge</Button>
           </form>
           <div className="mt-5 space-y-2">
             {tenancies.flatMap((tenancy) => tenancy.rentCharges).map((charge) => (
@@ -454,7 +454,7 @@ export function PropertyDetailTabs({
                   className="mt-2 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
                 />
               </label>
-              <Button type="submit" className="w-full" disabled={loading}>Create maintenance request</Button>
+              <Button type="submit" className="w-full" loading={loading} loadingText="Creating request...">Create maintenance request</Button>
             </form>
           </Card>
           <Card className="p-5">
@@ -478,7 +478,16 @@ export function PropertyDetailTabs({
                     <div className="mt-4 space-y-2">
                       <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Quotations</p>
                       {request.quotes.map((quote) => (
-                        <div key={quote.id} className="rounded-lg bg-slate-50 p-3">
+                        <div
+                          key={quote.id}
+                          className={`rounded-lg border p-3 ${
+                            quote.status === "ACCEPTED"
+                              ? "border-green-300 bg-green-50"
+                              : quote.status === "REJECTED"
+                                ? "border-red-200 bg-red-50"
+                                : "border-slate-200 bg-slate-50"
+                          }`}
+                        >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
                               <p className="text-sm font-bold">{quote.contractorOrganisation.name}</p>
@@ -500,11 +509,21 @@ export function PropertyDetailTabs({
                             </div>
                             <div className="text-right">
                               <p className="text-sm font-bold">{nzMoney(quote.amountCents + quote.gstCents)}</p>
-                              <p className="text-xs text-slate-500">{quote.status}</p>
+                              <span
+                                className={`mt-1 inline-flex rounded-full px-2 py-1 text-[10px] font-bold ${
+                                  quote.status === "ACCEPTED"
+                                    ? "bg-green-600 text-white"
+                                    : quote.status === "REJECTED"
+                                      ? "bg-red-100 text-red-700"
+                                      : "bg-amber-100 text-amber-700"
+                                }`}
+                              >
+                                {quote.status}
+                              </span>
                             </div>
                           </div>
                           {quote.status === "PENDING" && (
-                            <Button type="button" size="sm" className="mt-3" disabled={loading} onClick={() => acceptQuote(request.id, quote.id)}>
+                            <Button type="button" size="sm" className="mt-3" loading={loading} loadingText="Accepting..." onClick={() => acceptQuote(request.id, quote.id)}>
                               Accept quotation
                             </Button>
                           )}
@@ -529,7 +548,7 @@ export function PropertyDetailTabs({
                         </div>
                       )}
                       {completion.status === "SUBMITTED" && (
-                        <Button type="button" size="sm" className="mt-3" disabled={loading} onClick={() => approveCompletion(request.id, completion.id)}>
+                        <Button type="button" size="sm" className="mt-3" loading={loading} loadingText="Approving..." onClick={() => approveCompletion(request.id, completion.id)}>
                           Accept job done
                         </Button>
                       )}
@@ -544,7 +563,7 @@ export function PropertyDetailTabs({
                         <form className="mt-3 grid gap-2 sm:grid-cols-3" onSubmit={(event) => recordPayment(request.id, invoice.id, event)}>
                           <input required type="number" min="0.01" step="0.01" name="paidAmount" placeholder="Amount paid (NZD)" className="h-10 rounded-lg border border-slate-200 px-3 text-sm" />
                           <input required type="file" name="receiptFile" accept="application/pdf,image/jpeg,image/png" className="h-10 rounded-lg border border-slate-200 px-3 text-sm" />
-                          <Button type="submit" size="sm" disabled={loading}>Record payment</Button>
+                          <Button type="submit" size="sm" loading={loading} loadingText="Recording...">Record payment</Button>
                         </form>
                       )}
                       {invoice.status === "PAID" && (
@@ -576,7 +595,7 @@ export function PropertyDetailTabs({
               <input required type="url" name="fileUrl" placeholder="Secure file URL" className="h-11 w-full rounded-lg border border-slate-200 px-3" />
               <input required name="fileType" placeholder="File type, e.g. application/pdf" className="h-11 w-full rounded-lg border border-slate-200 px-3" />
               <input required type="number" min="1" name="fileSize" placeholder="File size in bytes" className="h-11 w-full rounded-lg border border-slate-200 px-3" />
-              <Button type="submit" className="w-full" disabled={loading}>Add document</Button>
+              <Button type="submit" className="w-full" loading={loading} loadingText="Adding document...">Add document</Button>
             </form>
           </Card>
           <Card className="p-5">

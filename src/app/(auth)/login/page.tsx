@@ -99,8 +99,8 @@ export default function LoginPage() {
               <div className="text-right">
                 <Link href="/forgot-password" className="text-sm font-semibold text-[#4f46e5]">Forgot password?</Link>
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Signing in..." : "Sign In"}
+              <Button type="submit" className="w-full" loading={loading} loadingText="Signing in...">
+                Sign In
               </Button>
               <div className="flex items-center gap-3 text-xs text-slate-300"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
               <Button variant="secondary" className="w-full">
