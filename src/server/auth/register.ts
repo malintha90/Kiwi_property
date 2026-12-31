@@ -35,7 +35,11 @@ export async function register(request: NextRequest) {
     }
 
     const supabase = await createSupabaseServerClient();
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "http://localhost:3000");
     const { data, error } = await supabase.auth.signUp({
       email: input.email,
       password: input.password,

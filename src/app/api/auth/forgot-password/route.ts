@@ -10,7 +10,11 @@ export async function POST(request: NextRequest) {
   try {
     const input = forgotPasswordSchema.parse(body);
     const supabase = await createSupabaseServerClient();
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "http://localhost:3000");
     await supabase.auth.resetPasswordForEmail(input.email, {
       redirectTo: `${appUrl}/auth/callback?next=/reset-password`,
     });
